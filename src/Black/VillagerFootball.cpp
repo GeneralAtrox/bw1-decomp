@@ -879,7 +879,7 @@ bool32_t Villager::ArrivedAtPutDownBallForDeadBallEnd()
 		}
 	}
 	StartMoveToObject(ball, VILLAGER_STATE_ARRIVED_AT_PICK_UP_BALL_FOR_DEAD_BALL);
-	football->SetPlayState(Football::FOOTBALL_STATES_1);
+	football->SetPlayState(Football::FOOTBALL_STATES_PLAYING);
 	return true;
 }
 
