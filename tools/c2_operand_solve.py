@@ -52,16 +52,17 @@ def shifts(trace, points, used, radius):
 
 
 def assignments(trace, points, used, radius, joint):
-    domains = shifts(trace, points, used, radius)
+    domains = shifts(trace, points, used, radius * len(points) if joint else radius)
     for group in ([points] if joint else [[p] for p in points]):
-        choices = [range(-len(domains[p]), radius + 1) for p in group]
+        choices = [range(-min(radius, len(domains[p])), radius + 1) for p in group]
         for counts in product(*choices):
             insert, remove, moves = {}, set(), []
             for (index, pool), count in zip(group, counts):
                 if count > 0:
                     insert.setdefault(index, []).extend([pool] * count)
                 elif count < 0:
-                    remove.update(domains[index, pool][:-count])
+                    available = [i for i in domains[index, pool] if i not in remove]
+                    remove.update(available[:-count])
                 if count:
                     moves.append((index, pool, count))
             if moves and len(remove) == sum(-n for n in counts if n < 0):
@@ -100,6 +101,12 @@ def solve(trace, rows, specs, radius, joint):
     if not initial:
         print("SAT for all mapped rows with no shift")
         return
+    # Hash changes cannot overcome a strictly greater height/size prefix.
+    for row in rows:
+        weights = [row.node.operands[i].weight >> 16 for i in row.wanted]
+        if weights != sorted(weights, reverse=True):
+            print(f"UNSAT for this tree. Height/size cannot be reversed by renumbering: {row.describe()}")
+            return
     failures = {initial}
     best = (initial.bit_count(), 0, [], initial)
     visited = 1
@@ -132,9 +139,82 @@ def explain(trace, obj, target, args):
     for row in rows:
         if row.changed or args.all:
             print("flip" if row.changed else "keep", row.describe())
+        for ours, target in row.steps:
+            if args.all or row.changed or row.moved or (ours.left, ours.right) != (target.left, target.right):
+                print(f"  n{row.node.index} /FA line {ours.line or '?'} ours {ours.display()} -> target {target.display()}")
     for issue in issues:
         print("unresolved:", issue)
-    if rows:
+    if args.predict:
+        predict(trace, args, rows)
+    elif rows:
         solve(trace, rows, args.point, args.radius, args.joint)
     if issues:
         print("Partial result. Resolve the input or mapping differences separately.")
+
+
+def edit(trace, args, used):
+    insert, remove = {}, set(args.remove)
+    if any(not 1 < i <= len(trace.symbols) for i in remove):
+        raise ValueError("invalid removal index (creation #1 is reserved)")
+    for spec in args.insert:
+        index, pool = point(spec, trace)
+        insert.setdefault(index, []).append(pool)
+    for spec in args.shift:
+        where, sep, delta = spec.partition("=")
+        if not sep:
+            raise ValueError("--shift expects INDEX[:POOL]=DELTA")
+        index, pool = point(where, trace)
+        count = int(delta)
+        if count > 0:
+            insert.setdefault(index, []).extend([pool] * count)
+        elif count < 0:
+            available = shifts(trace, [(index, pool)], used | remove, -count)[index, pool]
+            if len(available) < -count:
+                raise ValueError(f"only {len(available)} eligible prior live symbols at #{index}")
+            remove.update(available)
+    print(f"Insert before (index to pools) {insert}, remove {sorted(remove)}")
+    return insert, remove
+
+
+def predict(trace, args, rows=None):
+    targets = rows if rows is not None else []
+    nodes, used = scope(targets)
+    insert, remove = edit(trace, args, used)
+    if remove & used:
+        raise ValueError(f"removed inputs {sorted(remove & used)} feed mapped rows, cannot hold the tree fixed")
+    numbers = allocate(trace, insert, remove)
+    if rows is None:
+        nodes, invalid = [], set()
+        for n in trace.nodes:
+            if any(a.definition.index in invalid if a.definition else a.symbol and a.symbol.index in remove
+                   for a in n.operands):
+                invalid.add(n.index)
+            else:
+                nodes.append(n)
+        if invalid:
+            print(f"Excluded {len(invalid)} nodes referencing removed inputs")
+    orders = replay(trace, numbers, nodes)
+    moved = 0
+    lookup = {r.node.index: r for r in targets}
+    failed = []
+    for n in nodes:
+        if n.index not in (lookup if rows is not None else orders):
+            continue
+        order = orders[n.index]
+        row = lookup.get(n.index)
+        if row and not row.accepts(order):
+            failed.append(n.index)
+        changed = order != tuple(range(len(order)))
+        moved += changed
+        if changed or args.all:
+            labels = []
+            for j in order:
+                a = n.operands[j]
+                name = a.label()
+                if a.symbol and not a.definition:
+                    name += f"={numbers[a.symbol.index]:#x}"
+                labels.append(name)
+            print(f"n{n.index} line {n.line} {'flip' if changed else 'keep'}  {' '.join(labels)}")
+    print(f"{moved} of {len(targets) if rows is not None else len(orders)} sort orders change")
+    if rows is not None:
+        print(f"{len(failed)} unsatisfied mapped rows {failed}")

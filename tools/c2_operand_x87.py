@@ -36,28 +36,66 @@ class Step:
     line: int
     left: str
     right: str
-    raw: str
+
+    def display(self):
+        sign = "+" if self.op == ADD else "*"
+        return f"+{self.addr:#x} {self.left} {sign} {self.right}"
 
     def key(self):
         return tuple(sorted((self.left, self.right)))
 
 
-def arithmetic(code, lines):
+def data_refs(path, name, size):
+    """Recover DIR32 identities erased by msvc_probe.functions."""
+    coff = mp.Coff.read(path)
+    sym = next(s for s in coff.symbols.values() if s.name == name and s.section > 0)
+    refs = {}
+    for r in coff.section(sym.section).relocations:
+        at = r.offset - sym.value
+        if r.type == 6 and 0 <= at < size:
+            addend = int.from_bytes(coff.bytes(sym.section, r.offset, r.width), "little", signed=True)
+            refs[at] = coff.symbols[r.symbol_index].name + (f"{addend:+#x}" if addend else "")
+    return refs
+
+
+def arithmetic(code, lines, refs):
     """Track loads and stack copies, including fxch and the implicit pop of faddp."""
     try:
         import capstone
     except ImportError:
         raise RuntimeError("--explain needs capstone (pip install capstone)")
     decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    decoder.detail = True
+    advances = {}
     stack = []
     result = []
-    previous = ""
     for ins in decoder.disasm(code, 0):
         op = ins.mnemonic
         if not op.startswith("f"):
+            # A scheduled pointer increment can fall on either side of a load.
+            # Normalize simple [reg+disp] uses within one straight-line block.
+            if op.startswith(("j", "call", "ret")):
+                advances.clear()
+            elif (op in ("add", "sub") and len(ins.operands) == 2
+                  and ins.operands[0].type == capstone.CS_OP_REG and ins.operands[1].type == capstone.CS_OP_IMM
+                  and ins.reg_name(ins.operands[0].reg) not in ("esp", "ebp")):
+                reg = ins.operands[0].reg
+                advances[reg] = advances.get(reg, 0) + ins.operands[1].imm * (1 if op == "add" else -1)
+            else:
+                for reg in ins.regs_access()[1]:
+                    advances.pop(reg, None)
             continue
         stack.extend(["?"] * (8 - len(stack)))
         arg = ins.op_str.split("ptr ")[-1].replace(" ", "")
+        if ins.operands and ins.operands[-1].type == capstone.CS_OP_MEM:
+            mem = ins.operands[-1].mem
+            ref = refs.get(ins.address + ins.disp_offset)
+            if ref:
+                arg = f"[{ref}]" if arg == "[0]" else f"{ref}{arg}"
+            elif mem.base and not mem.index:
+                disp = mem.disp + advances.get(mem.base, 0)
+                sign = f"{disp:+#x}" if disp else ""
+                arg = f"[{ins.reg_name(mem.base)}{sign}]"
         reg = re.search(r"st\((\d)\)", arg)
         idx = int(reg[1]) if reg else 0
         value = stack[idx] if reg else arg
@@ -73,15 +111,18 @@ def arithmetic(code, lines):
         elif op.startswith(("fadd", "fmul")):
             kind = ADD if op.startswith("fadd") else MUL
             left, right = stack[0], value
-            if op.endswith("p"):
+            writes_other = op.endswith("p") or (ins.op_str.startswith("st(") and "," in ins.op_str)
+            if writes_other:
                 left, right = right, left
-            result.append(Step(ins.address, kind, lines.get(ins.address), left, right, previous + " " + op + arg))
-            stack[idx if op.endswith("p") else 0] = "+" if kind == ADD else "*"
+            result.append(Step(ins.address, kind, lines.get(ins.address), left, right))
+            dest = idx if writes_other else 0
+            stack[dest] = "sum" if kind == ADD else "product"
         elif op.startswith(("fsin", "fcos", "fsqrt", "fdiv", "fsub", "fchs")):
             stack[0] = op[:4]
         if op.endswith("p"):
             stack.pop(0)
-        previous = op + arg
+            if op.endswith("pp"):
+                stack.pop(0)
     return result
 
 
@@ -93,7 +134,8 @@ def align(trace, obj, target, listing):
         funcs = mp.functions(path)
         if trace.name not in funcs:
             raise ValueError(f"{trace.name} missing from {path}")
-        steps.extend(arithmetic(funcs[trace.name][0], lines))
+        code = funcs[trace.name][0]
+        steps.extend(arithmetic(code, lines, data_refs(path, trace.name, len(code))))
     if not ours or [s.op for s in ours] != [s.op for s in theirs]:
         raise ValueError("x87 add/multiply streams differ or are empty, cannot assume an operand permutation")
     grouped = defaultdict(list)
@@ -136,6 +178,7 @@ class Row:
     steps: list
     wanted: tuple
     note: str = ""
+    moved: bool = False
 
     @property
     def changed(self):
@@ -149,7 +192,7 @@ class Row:
 
     def describe(self):
         def term(a):
-            if a.symbol and not a.definition and a.kind == 2 and a.descriptor != 3:
+            if a.symbol and not a.definition and a.kind == 2 and a.descriptor != 3 and a.base != 3:
                 return f"hash({a.label()}={a.symbol.number:#x})"
             if a.symbol and not a.definition:
                 return f"{a.label()}(slot {a.symbol.number:#x})"
@@ -157,7 +200,7 @@ class Row:
 
         args = [self.node.operands[i] for i in self.wanted]
         simple = all(a.kind == 2 and a.symbol and not a.definition and a.descriptor != 3
-                     and a.symbol.number < 2048 for a in args)
+                     and a.base != 3 and a.symbol.number < 2048 for a in args)
         if simple:
             terms = [f"num({a.label()})" for a in args]
             values = [hex(a.symbol.number) for a in args]
@@ -227,6 +270,7 @@ def constraints(trace, obj, target, listing):
                     issues.append(f"n{n.index} +{t.addr:#x} changed input {s.right} -> {t.right}")
             continue
         a, b = row.steps[0]
+        row.moved = n.index in products and products[n.index] is not b
         b = products.get(n.index, b)
         row.steps = [(a, b)]
         fixed = sum(x.kind in (5, 6) for x in n.operands) == 1

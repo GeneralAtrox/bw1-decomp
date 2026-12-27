@@ -181,8 +181,17 @@ def show(trace):
         else:
             print(f"  inline {data}")
     print("Commutative nodes in pass order (height/size/hash)")
-    for node in trace.sorted_nodes():
-        print(node.describe())
+    # A sorted input may be a noncommutative definition. Include its
+    # dependencies so every nINDEX can be followed to the symbol timeline.
+    needed = set()
+    for node in reversed(trace.nodes):
+        if node.before or node.index in needed:
+            needed.add(node.index)
+            needed.update(a.definition.index for a in node.operands if a.definition)
+    for node in trace.nodes:
+        if node.index not in needed:
+            continue
+        print("sort" if node.before else "def ", node.describe())
         for a in node.operands:
             if a.symbol:
                 print("   ", a.symbol.describe())

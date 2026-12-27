@@ -22,7 +22,7 @@ import cl6_paths
 import msvc_probe as mp
 from c2_operand_hooks import HOOKS, STRINGS
 from c2_operand_replay import replay
-from c2_operand_solve import explain
+from c2_operand_solve import explain, predict
 from c2_operand_trace import demangle, parse, show
 from decomp_common import ROOT
 
@@ -72,13 +72,23 @@ def main():
     ap.add_argument("--file", help="compile a variant using this unit's command line")
     ap.add_argument("-f", "--function", action="append", help="decorated or readable substring (repeatable)")
     ap.add_argument("--raw", action="store_true", help="show decorated function names")
-    ap.add_argument("--all", action="store_true", help="include functions without sorts in summary")
+    ap.add_argument("--all", action="store_true", help="also show zero-sort functions or unchanged rows")
     ap.add_argument("--log", type=Path, help="read an existing .log instead of compiling")
     ap.add_argument("--explain", action="store_true", help="solve target x87 rows, --all includes matches")
     ap.add_argument("--point", action="append", default=[], help="shift before creation INDEX[:POOL], repeatable")
     ap.add_argument("--radius", type=int, default=32, help="maximum absolute shift per point")
     ap.add_argument("--joint", action="store_true", help="combine explicit points")
+    ap.add_argument("--insert", action="append", default=[], help="insert one live descriptor before INDEX[:POOL]")
+    ap.add_argument("--remove", type=int, action="append", default=[], help="omit creation INDEX and its release")
+    ap.add_argument("--shift", action="append", default=[], help="apply a solver shift INDEX[:POOL]=DELTA")
     args = ap.parse_args()
+    args.predict = args.insert or args.remove or args.shift
+    if (args.point or args.joint) and (not args.explain or args.predict):
+        ap.error("--point/--joint require --explain without a prediction")
+    if args.predict and not args.function:
+        ap.error("prediction requires -f")
+    if args.log and args.file:
+        ap.error("--log is offline, cannot compile --file")
     if args.explain and not args.function:
         ap.error("--explain requires -f")
 
@@ -104,6 +114,8 @@ def main():
         if args.function:
             if args.explain:
                 explain(trace, obj, ROOT / unit["target_path"], args)
+            elif args.predict:
+                predict(trace, args)
             else:
                 show(trace)
     if not found:
