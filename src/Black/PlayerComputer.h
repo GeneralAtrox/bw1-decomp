@@ -874,9 +874,14 @@ public:
 	static void DrawAll(LHLinkedList<GComputerSpellCast*>& list);
 };
 
-#define PLAYER_ACTION_DEBUG_CATEGORY 4
-#define PLAYER_ACTION_HAND_HEIGHT    10.0f
-#define PLAYER_ACTION_GESTURE_SCALE  30.0f
+#define PLAYER_ACTION_HAND_VERY_FAR_DISTANCE 300.0f
+#define PLAYER_ACTION_HAND_FAR_DISTANCE      100.0f
+#define PLAYER_ACTION_HAND_VERY_FAR_STEP     100.0f
+#define PLAYER_ACTION_HAND_FAR_STEP          10.0f
+#define PLAYER_ACTION_SHORT_DURATION         0.1f
+#define PLAYER_ACTION_DEBUG_CATEGORY         4
+#define PLAYER_ACTION_HAND_HEIGHT            10.0f
+#define PLAYER_ACTION_GESTURE_SCALE          30.0f
 
 class PlayerActionState : public GameThingWithPos
 {
@@ -887,7 +892,7 @@ public:
 	uint32_t                       SubActionPart;        /* 0x38 */
 	uint32_t                       StartTurn;            /* 0x3c */
 	float                          EstimatedTime;        /* 0x40 */
-	uint32_t                       Timer;                /* 0x44 */
+	int                            Timer;                /* 0x44 */
 	bool32_t                       field_0x48;
 	uint32_t                       PlayerNumber;   /* 0x4c */
 	LHPoint                        HandPoint;      /* 0x50 */
@@ -1035,6 +1040,8 @@ public:
 	int SubStatePerformAttachLeashToObject(LHLinkedList<PlayerSubActionArgument*>& arguments);
 	// BW1W120 00653de0 BW1M119 014a8e60
 	int SubStateFinishAttachLeashToObject(LHLinkedList<PlayerSubActionArgument*>& arguments);
+	// BW1W120 00653e70 BW1M119 014a8b90
+	void KeepHandOverObject(GameThingWithPos* object);
 	// BW1W120 00654050 BW1M119 014a8b10
 	int SubStateInitiateSlapCreature(LHLinkedList<PlayerSubActionArgument*>& arguments);
 	// BW1W120 00654060 BW1M119 014a89d0
@@ -1111,6 +1118,9 @@ public:
 	int SubStatePerformCreateFoodFromContainer(LHLinkedList<PlayerSubActionArgument*>& arguments);
 	// BW1W120 00655160 BW1M119 014a63d0
 	int SubStatePerformCreateWoodFromContainer(LHLinkedList<PlayerSubActionArgument*>& arguments);
+	// BW1W120 00655170 BW1M119 014a6090
+	int SupportSubStatePerformCreateResourceFromContainer(LHLinkedList<PlayerSubActionArgument*>& arguments,
+	                                                      RESOURCE_TYPE                           type);
 	// BW1W120 00655330 BW1M119 014a5e60
 	int SubStatePerformSetCreatureSpeedForJourney(LHLinkedList<PlayerSubActionArgument*>& arguments);
 	// BW1W120 00655470 BW1M119 014a5cf0
