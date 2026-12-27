@@ -184,6 +184,7 @@ unsigned long LH3DMesh::g_window_col = 0xffffffff;
 LHMatrix*     LH3DMesh::g_current_list_matrix = LH3DMesh::g_my_list_matrix;
 
 LH3DTnLData*        LH3DMesh::g_current_vb;
+LHMatrix            LH3DMesh::g_my_list_matrix[LH3D_MESH_LIST_MATRIX_SIZE] = {0};
 bool                LH3DMesh::g_hinge_only = false;
 LHPoint             LH3DMesh::g_local_point;
 LHPoint             LH3DMesh::g_world_point;
@@ -196,7 +197,6 @@ float*              LH3DMesh::g_list_shadow_pt;
 long                LH3DMesh::g_last_size_shadow = 0;
 bool                LH3DMesh::g_window_state = false;
 LHMatrix*           LH3DMesh::g_current_matrix = NULL;
-LHMatrix            LH3DMesh::g_my_list_matrix[LH3D_MESH_LIST_MATRIX_SIZE];
 FootPrintBase*      FootPrintBase::g_first = NULL;
 int                 FootPrintBase::g_count = 0;
 bool32_t            LH3DMesh::g_b_dont_care_about_texture = false;
@@ -877,9 +877,9 @@ LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 		if (mesh->IsContainsUV2())
 		{
 			LH3DMeshUV2Data* uv2 = (LH3DMeshUV2Data*)data;
-			uv2->LightMaps = (LH3DMaterial*)((uint8_t*)uv2->LightMaps + (uint32_t)mesh);
-			uint8_t* next = data + uv2->Size;
-			uv2->UVs = (float*)((uint8_t*)uv2->UVs + (uint32_t)mesh);
+			uint8_t*         next = data + uv2->Size;
+			uv2->LightMaps = (LH3DMaterial*)((uint8_t*)mesh + (uint32_t)uv2->LightMaps);
+			uv2->UVs = (float*)((uint8_t*)mesh + (uint32_t)uv2->UVs);
 			LH3DMaterial* material = uv2->LightMaps;
 			for (int j = 0; j < (int)uv2->Count; j++)
 			{
