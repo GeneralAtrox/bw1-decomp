@@ -26,6 +26,8 @@ class Persistent;
 class Spell;
 struct SpellEventInfo;
 
+#define PSYS_MANAGER_MIN_SPEED 0.0001f
+
 enum PSYS_MANAGER_STATE
 {
 	PSYS_MANAGER_STATE_CLOSE_DOWN = 1 << 0,

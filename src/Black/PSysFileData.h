@@ -74,7 +74,7 @@ public:
 	// BW1W120 006725f0 BW1M119 013e61c0
 	void SetTransformHierarchy(unsigned long group, bool transform_hierarchy);
 
-	// BW1W120 00d4e0c8
+	// BW1W120 00d4e0c8 BW1M119 01b41e78
 	static GJDoubleLinkList<PSysFileData> List;
 
 	PSysFileData*                  Previous;
