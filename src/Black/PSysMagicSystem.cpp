@@ -35,6 +35,11 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 
+#ifdef VERSION_BW1WCI
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 1)
+#endif
+
 #define MANA_PATH_MAX_ATOMS        100
 #define MANA_PATH_MIN_DISTANCE     0.01f
 #define MANA_PATH_NOISE_RANGE      0.8f
@@ -49,7 +54,7 @@
 #define TOWN_BELIEF_ATOM_SCALE         1.5f
 #define TOWN_BELIEF_INFLUENCE_SCALE    3.0f
 #define TOWN_BELIEF_INFLUENCE_ALPHA    0x14000000
-#define VOL_FX_SECONDS_PER_MILLISECOND 0.001f
+#define SECONDS_PER_MILLISECOND        0.001f
 #define LIGHT_SHEET_WAVE_HEIGHT        10.0f
 #define LIGHT_SHEET_SCALE_FACTOR       1.1f
 #define LIGHT_SHEET_NUM_SAMPLES        32
@@ -78,22 +83,16 @@ static uint8_t AnimVolFXSpecular;
 // BW1W120 00d4ed30 BW1M119 01b42a60
 static long NumBeliefSprites;
 
+// BW1W120 00936fc4 BW1M119 null
+static const float OneOverRandomSeedRange = 1.0f / 256.0f;
 // BW1W120 00936fd4
 static const float TownBeliefMaxViewScale = 10.0f;
-// BW1W120 00936fdc
-static const float ManaPathNoiseFadeOut = 0.8f;
 // BW1W120 00936fe0
 static const float BeliefSpriteScalePhase = 0.23f;
 // BW1W120 00936fe4
 static const float BeliefSpriteRiseVariation = 0.0249f;
 // BW1W120 00936fe8
 static const float TownBeliefAngleSpeedScale = 0.846f;
-
-// BW1W120 00d4ece0 BW1M119 01b42a18
-static GJDoubleLinkList<UR_VolFXOnObject::AtomData> VolFXOnObjectList;
-
-// BW1W120 00d4ecf0 BW1M119 01b42a2c
-static GJDoubleLinkList<UR_LightSheetOnObject::AtomData> LightSheetOnObjectList;
 
 SpellPointInf::SpellPointInf(const LHPoint& to, float speed, const LHPoint& from, unsigned long colour)
 	: Colour(colour), From(from), To(to), Speed(speed)
@@ -116,7 +115,8 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 	SpellTargets& targets = collection->Manager->Targets;
 	while (targets.GetNumObjects() > 0)
 	{
-		SpellPointInf* inf = dynamic_cast<SpellPointInf*>(targets.TakeTargetGameThing());
+		GameThing*     target = targets.TakeTargetGameThing();
+		SpellPointInf* inf = dynamic_cast<SpellPointInf*>(target);
 		if (inf != NULL)
 		{
 			if (collection->Atoms.GetCount() < MANA_PATH_MAX_ATOMS)
@@ -139,7 +139,7 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 				tangent.SetSize(TimeToTravel * GlowPosSpeed);
 				data->Path.InitParams(data->Start, data->End, tangent, tangent);
 				atom->SetAngleY((float)atan2(direction.y, direction.x) + HALF_PI_F);
-				if (fabs(data->Distance) < MANA_PATH_MIN_DISTANCE)
+				if ((float)fabs(data->Distance) < MANA_PATH_MIN_DISTANCE)
 				{
 					collection->DeleteFromAtomList(atom);
 				}
@@ -147,20 +147,22 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 			delete inf;
 		}
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		if (data->PathFraction > 1.0f)
 		{
-			collection->DeleteFromAtomList(atom);
+			collection->DeleteFromAtomList(atom.GetRef());
 		}
 		else
 		{
-			UpdatePos(atom, data);
+			UpdatePos(atom.GetRef(), data);
 		}
+		atom = next;
 	}
 	return true;
 }
@@ -197,20 +199,23 @@ void UR_ManaPathNew::UpdatePos(AtomCore* core, AtomData* data) const
 	}
 	if (PSysGlobal::ApplyManaPathNoise)
 	{
-		float noise = Noise::VSNoise1To1(data->NoiseFrequency * data->Distance * fraction + data->NoiseOffset);
-		if (fraction < MANA_PATH_NOISE_FADE_IN)
+		float noisePos = data->NoiseFrequency * data->Distance * fraction + data->NoiseOffset;
+		float noise = Noise::VSNoise1To1(noisePos);
+		float fadeIn = MANA_PATH_NOISE_FADE_IN;
+		float fadeOut = 1.0f - fadeIn;
+		if (fraction < fadeIn)
 		{
-			noise *= LinterpRange(fraction, 0.0f, MANA_PATH_NOISE_FADE_IN, 0.0f, 1.0f);
+			noise *= LinterpRange(fraction, 0.0f, fadeIn, 0.0f, 1.0f);
 		}
-		else if (fraction > ManaPathNoiseFadeOut)
+		else if (fraction > fadeOut)
 		{
-			noise *= LinterpRange(fraction, ManaPathNoiseFadeOut, 1.0f, 1.0f, 0.0f);
+			noise *= LinterpRange(fraction, fadeOut, 1.0f, 1.0f, 0.0f);
 		}
 		noise *= data->NoiseAmplitude;
 		pos += data->Side * noise;
 		pos.y = LH3DIsland::GetAltitude(pos) + Height;
 	}
-	core->LocalPos = pos;
+	core->SetLocalPos(pos);
 }
 
 GJVector<UR_BeliefSprite::BeliefSpriteInf> UR_BeliefSprite::BeliefSprites;
@@ -251,20 +256,21 @@ bool UR_BeliefSprite::ModifyAtomCollection(AtomCollection* collection) const
 		float fraction = (float)(sprite.Value - ValueAlphaMin) / (float)(ValueAlphaMax - ValueAlphaMin);
 		fraction = CLAMPED(fraction, 0.0f, 1.0f);
 		data->Alpha = (uint8_t)FloatToInt(GJUtils::Linterp((float)AlphaMin, (float)AlphaMax, fraction));
-		atom->LocalPos = sprite.Position;
+		atom->SetLocalPos(sprite.Position);
 		atom->Colour = (atom->Colour.GetColor() & LH3D_COLOR_ALPHA_MASK) | (sprite.Colour & LH3D_COLOR_RGB_MASK);
-		atom->Scale = 1.0f;
+		atom->SetScale(1.0f);
 		if (sprite.Value > ValueAlphaMin)
 		{
 			atom->StartSound(SoundOfBelief);
 		}
 	}
-	float     oneOverAgeAtMaxOffset = 1.0f / AgeAtMaxOffset;
-	float     oneOverFadeTime = 1.0f / (FadeTimeEnd - FadeTimeStart);
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	float                                oneOverAgeAtMaxOffset = 1.0f / AgeAtMaxOffset;
+	float                                oneOverFadeTime = 1.0f / (FadeTimeEnd - FadeTimeStart);
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		float age = atom->GetAtomAge();
@@ -282,7 +288,7 @@ bool UR_BeliefSprite::ModifyAtomCollection(AtomCollection* collection) const
 		float   riseSpeed =
 			((float)(atom->RandomSeed % BELIEF_SPRITE_RISE_VARIATIONS) * BeliefSpriteRiseVariation + 1.0f) * RiseSpeed;
 		LHPoint rise(0.0f, riseSpeed * age, 0.0f);
-		atom->LocalPos = rise + data->Origin + wiggle;
+		atom->SetLocalPos(rise + data->Origin + wiggle);
 		float fade = 0.0f;
 		if (age > FadeTimeStart)
 		{
@@ -294,13 +300,15 @@ bool UR_BeliefSprite::ModifyAtomCollection(AtomCollection* collection) const
 		{
 			float scaleSeed = atom->RandomSeed;
 			float angle = scaleSeed * BeliefSpriteScalePhase +
-			              ((scaleSeed / 256.0f) * BELIEF_SPRITE_SEED_SCALE + 1.0f) * atom->GetAtomAge() * ScaleFreq;
-			atom->StretchHeight = GJUtils::Linterp(ScaleMin, ScaleMax, (float)sin(angle) * 0.5f + 1.0f);
+			              ((scaleSeed * OneOverRandomSeedRange) * BELIEF_SPRITE_SEED_SCALE + 1.0f) *
+			                  atom->GetAtomAge() * ScaleFreq;
+			atom->SetStretchHeight(GJUtils::Linterp(ScaleMin, ScaleMax, (float)sin(angle) * 0.5f + 1.0f));
 		}
 		if (atom->GetAtomAge() > FadeTimeEnd + BELIEF_SPRITE_REMOVE_DELAY)
 		{
-			collection->DeleteFromAtomList(atom);
+			collection->DeleteFromAtomList(atom.GetRef());
 		}
+		atom = next;
 	}
 	return true;
 }
@@ -400,13 +408,13 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 		return true;
 	}
 	LHPoint pos;
-	if (statue->Object::Game3dObject == NULL)
+	if (statue->Object::Game3dObject != NULL)
 	{
-		GLandscape::ConvertMapCoordToLandscapePoint(statue->Pos, pos);
+		pos = statue->Object::Game3dObject->matrix.GetPos();
 	}
 	else
 	{
-		pos = statue->Object::Game3dObject->matrix.GetPos();
+		GLandscape::ConvertMapCoordToLandscapePoint(statue->Pos, pos);
 	}
 	pos.y += statue->GetHeight() + HeightAt1;
 	float viewScale = 1.0f;
@@ -415,10 +423,11 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 		viewScale = (LH3DTech::g_camera.pos - pos).GetNormSq() * FixedScale;
 		viewScale = CLAMPED(viewScale, 1.0f, TownBeliefMaxViewScale);
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		float belief = town->GetBeliefInPlayer(GGame::g_game->GetPlayer((uint32_t)data->PlayerNumber));
@@ -474,9 +483,9 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 		                  (float)sin(data->Tilt) * cosAngle);
 		LHPoint offset = direction * radius;
 		offset.y += (1.0f - fight) * height;
-		atom->LocalPos = offset * viewScale + pos;
-		atom->Scale = scale;
-		for (AtomCollection* child = atom->SubCollections.First; child != NULL; child = child->Next)
+		atom->SetLocalPos(offset * viewScale + pos);
+		atom->SetScale(scale);
+		for (GJDoubleLinkList<AtomCollection>::Iterator child(atom->SubCollections); !child.IsFinished(); child++)
 		{
 			if (child->Group == GroupFightSparkle)
 			{
@@ -485,6 +494,7 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 				child->ShouldBeEmitting = fight > FightFracWhenEmitting;
 			}
 		}
+		atom = next;
 	}
 	return true;
 }
@@ -509,23 +519,11 @@ char* UR_VolFXOnObject::AtomData::GetDebugText()
 	return PSYS_DEBUG_TEXT;
 }
 
+GJDoubleLinkList<UR_LightSheetOnObject::AtomData> UR_LightSheetOnObject::AtomData::List;
+
 UR_LightSheetOnObject::AtomData::~AtomData()
 {
-	if (Previous != NULL)
-	{
-		Previous->Next = Next;
-	}
-	else
-	{
-		LightSheetOnObjectList.First = Next;
-	}
-	if (Next != NULL)
-	{
-		Next->Previous = Previous;
-	}
-	LightSheetOnObjectList.Count--;
-	Next = NULL;
-	Previous = NULL;
+	List.RemoveFromList(this);
 }
 
 UR_LightSheetOnObject::AtomData::AtomData(const AtomCollectionModifier* modifier)
@@ -533,7 +531,7 @@ UR_LightSheetOnObject::AtomData::AtomData(const AtomCollectionModifier* modifier
 {
 	Sheet = NULL;
 	Colour = LH3D_COLOR_WHITE;
-	LightSheetOnObjectList.InsertIntoList(this);
+	List.InsertIntoList(this);
 }
 
 UR_LightSheetOnObject::UR_LightSheetOnObject(PersistentOwner* owner) : AtomCreateRule(owner)
@@ -567,54 +565,45 @@ bool UR_LightSheetOnObject::ModifyAtomCollection(AtomCollection* collection) con
 				(player != NULL ? player->GetPlayer3DColor() : LH3DColor(LIGHT_SHEET_NEUTRAL_COLOUR)).GetColor();
 		}
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		if (data->Sheet == NULL)
 		{
 			float radius = RadiusFP != NULL ? RadiusFP->Value : DefaultRadius;
-			data->Sheet =
-				NEW(654) GLightSheet(LHPoint(atom->LocalPos), radius, LH3DColor(0xff, 0xff, 0xff, 0xff),
-			                         LIGHT_SHEET_WAVE_HEIGHT, LIGHT_SHEET_SCALE_FACTOR, LIGHT_SHEET_NUM_SAMPLES);
+			data->Sheet = NEW(654) GLightSheet(
+				LHPoint(atom->GetLocalPos()), radius,
+				LH3DColor(LH3D_COLOR_CHANNEL_MAX, LH3D_COLOR_CHANNEL_MAX, LH3D_COLOR_CHANNEL_MAX, LH3D_COLOR_OPAQUE),
+				LIGHT_SHEET_WAVE_HEIGHT, LIGHT_SHEET_SCALE_FACTOR, LIGHT_SHEET_NUM_SAMPLES);
 		}
 		if (data->Sheet != NULL)
 		{
 			uint32_t alpha = atom->GetAlpha();
-			data->Sheet->SetColour(GJUtils::ModulateColor(data->Colour, LH3D_PACK_COLOR(alpha, alpha, alpha, alpha)));
+			data->Sheet->SetColour(LH3D_BLEND_COLOR_AND_ALPHA(0, data->Colour, alpha));
 		}
+		atom = next;
 	}
 	return true;
 }
 
 void UR_LightSheetOnObject::DrawLightSheets()
 {
-	for (AtomData* data = LightSheetOnObjectList.First; data != NULL; data = data->Next)
+	for (AtomData* data = AtomData::List.First; data != NULL; data = data->Next)
 	{
 		if (data->Sheet != NULL)
 			data->Sheet->Draw();
 	}
 }
 
+GJDoubleLinkList<UR_VolFXOnObject::AtomData> UR_VolFXOnObject::AtomData::List;
+
 UR_VolFXOnObject::AtomData::~AtomData()
 {
-	if (Previous != NULL)
-	{
-		Previous->Next = Next;
-	}
-	else
-	{
-		VolFXOnObjectList.First = Next;
-	}
-	if (Next != NULL)
-	{
-		Next->Previous = Previous;
-	}
-	VolFXOnObjectList.Count--;
-	Next = NULL;
-	Previous = NULL;
+	List.RemoveFromList(this);
 	if (VolFX != NULL)
 	{
 		VolFX->Release();
@@ -630,7 +619,7 @@ UR_VolFXOnObject::AtomData::AtomData(const AtomCollectionModifier* modifier)
 void UR_VolFXOnObject::AtomData::Init()
 {
 	VolFX = NULL;
-	VolFXOnObjectList.InsertIntoList(this);
+	List.InsertIntoList(this);
 }
 
 UR_VolFXOnObject::UR_VolFXOnObject(PersistentOwner* owner) : AtomCreateRule(owner)
@@ -650,12 +639,12 @@ UR_VolFXOnObject::UR_VolFXOnObject(PersistentOwner* owner) : AtomCreateRule(owne
 
 void UR_VolFXOnObject::DrawVolFXs()
 {
-	for (AtomData* data = VolFXOnObjectList.First; data != NULL; data = data->Next)
+	for (AtomData* data = AtomData::List.First; data != NULL; data = data->Next)
 	{
 		LH3DGJAnimVolFX* volFX = data->VolFX;
 		if (volFX != NULL)
 		{
-			volFX->Update(LH3DTech::GetGameTimeInc() * VOL_FX_SECONDS_PER_MILLISECOND);
+			volFX->Update(LH3DTech::GetGameTimeInc() * SECONDS_PER_MILLISECOND);
 			volFX->AddDrawing();
 		}
 	}
@@ -703,48 +692,52 @@ bool UR_VolFXOnObject::ModifyAtomCollection(AtomCollection* collection) const
 			newData->VolFX = CreateVolFX(object3D);
 		}
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		if (data->Target.Get() == NULL || !data->Target.IsValid())
 		{
-			collection->DeleteFromAtomList(atom);
-			continue;
+			collection->DeleteFromAtomList(atom.GetRef());
 		}
-		if (data->VolFX == NULL)
+		else
 		{
-			data->VolFX = CreateVolFX(data->Target->Game3dObject);
+			if (data->VolFX == NULL)
+			{
+				data->VolFX = CreateVolFX(data->Target.Get()->Game3dObject);
+			}
+			LH3DGJAnimVolFX* volFX = data->VolFX;
+			if (volFX != NULL)
+			{
+				float         strength = boundf(0.0f, collection->Manager->ProcessInfo.Strength, 1.0f);
+				unsigned long alpha = Alpha;
+				if (SetAlphaFromStrength)
+				{
+					alpha = (unsigned long)(alpha * strength);
+				}
+				else
+				{
+					volFX->SetIntensity(GJUtils::Linterp(ZoomProportionMin, ZoomProportionMax, strength) *
+					                    atom->GetScale());
+				}
+				GPlayer*      player;
+				unsigned long colour;
+				if (UsePlayerColor && (player = collection->Manager->GetPlayer()) != NULL)
+				{
+					colour = (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK) |
+					         (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24;
+				}
+				else
+				{
+					colour = (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24 | LH3D_COLOR_RGB_MASK;
+				}
+				volFX->SetColorSpecular(colour, atom->Specular);
+			}
 		}
-		LH3DGJAnimVolFX* volFX = data->VolFX;
-		if (volFX != NULL)
-		{
-			float strength = collection->Manager->ProcessInfo.Strength;
-			strength = CLAMPED(strength, 0.0f, 1.0f);
-			unsigned long alpha = Alpha;
-			if (SetAlphaFromStrength)
-			{
-				alpha = (unsigned long)(alpha * strength);
-			}
-			else
-			{
-				volFX->Intensity = GJUtils::Linterp(ZoomProportionMin, ZoomProportionMax, strength) * atom->Scale;
-			}
-			GPlayer*      player;
-			unsigned long colour;
-			if (UsePlayerColor && (player = collection->Manager->GetPlayer()) != NULL)
-			{
-				colour = (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK) |
-				         (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24;
-			}
-			else
-			{
-				colour = (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24 | LH3D_COLOR_RGB_MASK;
-			}
-			volFX->SetColorSpecular(colour, atom->Specular);
-		}
+		atom = next;
 	}
 	return true;
 }
@@ -825,7 +818,7 @@ void GJAnimVolFX::Draw()
 		VolFX->SetTextureFracV(AnimVolFXTextureFracV);
 		VolFX->SetColorSpecular(AnimVolFXAlpha << 24 | LH3D_COLOR_RGB_MASK,
 		                        LH3D_BLEND_COLOR(0, LH3D_COLOR_RGB_MASK, AnimVolFXSpecular));
-		VolFX->Update(LH3DTech::GetGameTimeInc() * VOL_FX_SECONDS_PER_MILLISECOND);
+		VolFX->Update(LH3DTech::GetGameTimeInc() * SECONDS_PER_MILLISECOND);
 		VolFX->AddDrawing();
 	}
 }
@@ -864,9 +857,9 @@ void GJAnimVolFX::Create(Object* object)
 }
 
 // BW1W120 00937534
-static const float PlayerSymbolGlowFrameSpeed = 0.023f;
+static const float PlayerSymbolGlowFrameSpeed = 23.0f * SECONDS_PER_MILLISECOND;
 // BW1W120 00937538
-static const float PlayerSymbolHaloFrameSpeed = 0.02f;
+static const float PlayerSymbolHaloFrameSpeed = 20.0f * SECONDS_PER_MILLISECOND;
 
 PlayerSymbolSprite* PlayerSymbolSprite::Create(uint8_t player_number)
 {

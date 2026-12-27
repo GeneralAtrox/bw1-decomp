@@ -2397,6 +2397,9 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		// BW1W120 00d4ecf0 BW1M119 01b42a2c
+		static GJDoubleLinkList<AtomData> List;
+
 		AtomData*    Previous;
 		AtomData*    Next;
 		GLightSheet* Sheet;
@@ -2441,6 +2444,9 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		// BW1W120 00d4ece0 BW1M119 01b42a18
+		static GJDoubleLinkList<AtomData> List;
+
 		AtomData*         Previous;
 		AtomData*         Next;
 		LH3DGJAnimVolFX*  VolFX;
@@ -2477,18 +2483,16 @@ public:
 	// BW1W120 0069ce90 BW1M119 inlined
 	LH3DGJAnimVolFX* CreateVolFX(LH3DObject* object) const;
 
-	long    MatInd;
-	float   AnimSpeedU;
-	float   AnimSpeedV;
-	float   ZoomProportionMin;
-	float   ZoomProportionMax;
-	float   TextFracU;
-	float   TextFracV;
-	long    Alpha;
-	bool    UsePlayerColor;
-	bool    SetAlphaFromStrength;
-	uint8_t field_0x4e;
-	uint8_t field_0x4f;
+	long  MatInd;
+	float AnimSpeedU;
+	float AnimSpeedV;
+	float ZoomProportionMin;
+	float ZoomProportionMax;
+	float TextFracU;
+	float TextFracV;
+	long  Alpha;
+	bool  UsePlayerColor;
+	bool  SetAlphaFromStrength;
 };
 static_assert(sizeof(UR_VolFXOnObject) == 0x50, "Data type is of wrong size");
 
@@ -2724,13 +2728,10 @@ public:
 	// BW1W120 006a77c0 BW1M119 01431c00
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
-	float   RaiseTime;
-	float   EmitRate;
-	float   DefaultOrientation;
-	bool    RandomiseOrientations;
-	uint8_t field_0x39;
-	uint8_t field_0x3a;
-	uint8_t field_0x3b;
+	float RaiseTime;
+	float EmitRate;
+	float DefaultOrientation;
+	bool  RandomiseOrientations;
 };
 static_assert(sizeof(ER_MultiPickup::CollectionData) == 0x2c, "Data type is of wrong size");
 static_assert(sizeof(ER_MultiPickup::AtomData) == 0x2c, "Data type is of wrong size");
@@ -3252,10 +3253,7 @@ public:
 	// BW1W120 0069fd80 BW1M119 0143c0f0
 	virtual void ModifyAtomCore(AtomCore* core) const;
 
-	bool    UseParentsDrawOffset;
-	uint8_t field_0x21;
-	uint8_t field_0x22;
-	uint8_t field_0x23;
+	bool UseParentsDrawOffset;
 };
 static_assert(sizeof(UR_FollowParent) == 0x24, "Data type is of wrong size");
 
@@ -3333,10 +3331,7 @@ public:
 	// BW1W120 0069a6a0 BW1M119 0142e000
 	virtual void ModifyAtomCore(AtomCore* core) const;
 
-	bool    UseGraspPos;
-	uint8_t field_0x21;
-	uint8_t field_0x22;
-	uint8_t field_0x23;
+	bool UseGraspPos;
 };
 static_assert(sizeof(UR_FollowLocalHand) == 0x24, "Data type is of wrong size");
 
@@ -3847,17 +3842,14 @@ public:
 	// BW1W120 0069b2a0 BW1M119 01430050
 	void UpdatePos(AtomCore* core, AtomData* data) const;
 
-	float   GlowPosSpeed;
-	float   GlowLength;
-	float   NoiseFrequency;
-	float   NoiseAmplitude;
-	float   Gain;
-	float   Height;
-	float   TimeToTravel;
-	bool    UseConstantSpeed;
-	uint8_t field_0x49;
-	uint8_t field_0x4a;
-	uint8_t field_0x4b;
+	float GlowPosSpeed;
+	float GlowLength;
+	float NoiseFrequency;
+	float NoiseAmplitude;
+	float Gain;
+	float Height;
+	float TimeToTravel;
+	bool  UseConstantSpeed;
 };
 static_assert(sizeof(UR_ManaPathNew::AtomData) == 0x88, "Data type is of wrong size");
 static_assert(sizeof(UR_ManaPathNew) == 0x4c, "Data type is of wrong size");
@@ -3936,9 +3928,6 @@ public:
 	long            ValueAlphaMin;
 	long            ValueAlphaMax;
 	bool            UseLinearNoise;
-	uint8_t         field_0x65;
-	uint8_t         field_0x66;
-	uint8_t         field_0x67;
 	PSysSoundAction SoundOfBelief;
 };
 static_assert(sizeof(UR_BeliefSprite::AtomData) == 0x30, "Data type is of wrong size");
@@ -4019,29 +4008,26 @@ public:
 	// BW1W120 0069bf30 BW1M119 010592d0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
-	float   RadiusAt0;
-	float   RadiusAt1;
-	float   SpeedAt0;
-	float   SpeedAt1;
-	float   ScaleAt0;
-	float   ScaleAt1;
-	float   HeightAt0;
-	float   HeightAt1;
-	float   HeightPerLevel;
-	float   FixedScale;
-	bool    UseFixedScale;
-	uint8_t field_0x55;
-	uint8_t field_0x56;
-	uint8_t field_0x57;
-	float   TimeBetweenFightsAt0;
-	float   TimeBetweenFightsAt1;
-	float   FightDurationAt0;
-	float   FightDurationAt1;
-	float   FightFracWhenEmitting;
-	float   AngleSpeedPhaseSpeed;
-	float   SpeedUpDuringFight;
-	long    GroupFightSparkle;
-	long    GroupPlayerSymbol;
+	float RadiusAt0;
+	float RadiusAt1;
+	float SpeedAt0;
+	float SpeedAt1;
+	float ScaleAt0;
+	float ScaleAt1;
+	float HeightAt0;
+	float HeightAt1;
+	float HeightPerLevel;
+	float FixedScale;
+	bool  UseFixedScale;
+	float TimeBetweenFightsAt0;
+	float TimeBetweenFightsAt1;
+	float FightDurationAt0;
+	float FightDurationAt1;
+	float FightFracWhenEmitting;
+	float AngleSpeedPhaseSpeed;
+	float SpeedUpDuringFight;
+	long  GroupFightSparkle;
+	long  GroupPlayerSymbol;
 };
 static_assert(sizeof(UR_TownCentreBelief::CollectionData) == 0x28, "Data type is of wrong size");
 static_assert(sizeof(UR_TownCentreBelief::AtomData) == 0x3c, "Data type is of wrong size");
