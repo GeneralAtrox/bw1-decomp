@@ -27,7 +27,7 @@ from decomp_common import ROOT
 WORK = Path("build/probe-regalloc")
 
 
-def compile_logged(unit, variant, verify):
+def compile_logged(unit, variant, verify, *, directory=WORK, instrument=instrumentation):
     # A cl_label edge can also have a shell suffix that renames the Ninja object.
     # Only run the compiler, and keep the variant's object and PDB private.
     argv, source, _ = mp.compile_command(unit)
@@ -35,15 +35,15 @@ def compile_logged(unit, variant, verify):
         argv = argv[:argv.index("&&")]
     index = next(i for i, arg in enumerate(argv) if os.path.basename(arg).lower() == "cl.exe")
     compiler = ROOT / argv[index]
-    work = mp.make_workdir(WORK)
+    work = mp.make_workdir(directory)
     cc = work / "cc"
     cc.mkdir(exist_ok=True)
     for path in compiler.parent.iterdir():
         if path.is_file() and path.name.lower() != "c2.dll" and not (cc / path.name).exists():
             shutil.copy2(path, cc / path.name)
-    c2_patch.patch_c2(ROOT / c2_patch.CLANG, compiler.parent / "c2.dll", cc / "c2.dll", *instrumentation())
+    c2_patch.patch_c2(ROOT / c2_patch.CLANG, compiler.parent / "c2.dll", cc / "c2.dll", *instrument())
 
-    obj = WORK / (Path(source).stem + ".obj")
+    obj = directory / (Path(source).stem + ".obj")
     compiled = variant or source
     mapping = cl6_paths.launcher_map(argv)
     override = None

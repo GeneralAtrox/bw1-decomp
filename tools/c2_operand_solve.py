@@ -140,7 +140,7 @@ def explain(trace, obj, target, args):
         if row.changed or args.all:
             print("flip" if row.changed else "keep", row.describe())
         for ours, target in row.steps:
-            if args.all or row.changed or row.moved or (ours.left, ours.right) != (target.left, target.right):
+            if args.all or row.changed or row.moved or ours.inputs() != target.inputs():
                 print(f"  n{row.node.index} /FA line {ours.line or '?'} ours {ours.display()} -> target {target.display()}")
     for issue in issues:
         print("unresolved:", issue)

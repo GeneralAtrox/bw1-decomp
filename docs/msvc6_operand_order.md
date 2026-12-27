@@ -142,6 +142,18 @@ these by hand, especially across branches, register changes, stack spills and re
 aliases. Equal opcode counts alone cannot prove correspondence. This is a straight-line
 model of the common x87 operations, without full control flow, register allocation or scheduling.
 
+For stack inputs the comparison follows each byte range from a defining store
+to its next overlapping write, adjusting for pushes, pops and constant ESP changes.
+It follows integer mov copies, x87 spills and reloads, and prints store offsets on
+both sides. Producer keys use symbol plus addend, immediate or operation ordinal.
+For example, the second cosine in a PetitNavire::PreDraw probe reaches [esp+0x30]
+via +0x3bb and [esp+0x38] via +0x3b8 in the target. This exposes the reversed
+addition at +0x3c6. These keys assume corresponding producer order. Branches,
+direct branch targets and calls discard tracked ranges, except for simple direct
+cdecl scalar calls with no local address formed in the block. Indirect aliases
+and ambiguous producers still need inspection. For the compiler's decisions
+see [copy propagation](msvc6_value_flow.md).
+
 A row states the target order. `>=` allows the incoming stable order to break a tie. `>`
 requires a strictly heavier operand. Compound terms compare full weights. Matched rows
 constrain the solution too. A lone explicit memory operand has fixed lowering and imposes

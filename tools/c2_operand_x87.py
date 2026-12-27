@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from itertools import permutations
 
 import msvc_probe as mp
+from c2_operand_stack import Stack, Value
 
 ADD, MUL = 0x16D, 0x16F
 
@@ -36,22 +37,41 @@ class Step:
     line: int
     left: str
     right: str
+    values: tuple
+
+    def resolve(self, other):
+        # Match a common producer across addresses. Also distinguish
+        # different producers when both sides reused the same address.
+        for side, value in zip(("left", "right"), self.values):
+            if not value.source:
+                continue
+            for peer in other.values:
+                common = peer.source == value.source and (peer.stores or value.stores)
+                reused = value.stores and peer.stores and value.text == peer.text
+                if common or reused:
+                    setattr(self, side, value.source)
+                    break
+
+    def inputs(self):
+        return tuple(value.text for value in self.values)
 
     def display(self):
         sign = "+" if self.op == ADD else "*"
-        return f"+{self.addr:#x} {self.left} {sign} {self.right}"
+        return f"+{self.addr:#x} {self.values[0].describe()} {sign} {self.values[1].describe()}"
 
     def key(self):
         return tuple(sorted((self.left, self.right)))
 
 
 def data_refs(path, name, size):
-    """Recover DIR32 identities erased by msvc_probe.functions."""
+    """Recover DIR32 data and REL32 call identities erased by msvc_probe.functions."""
     coff = mp.Coff.read(path)
     sym = next(s for s in coff.symbols.values() if s.name == name and s.section > 0)
     refs = {}
     for r in coff.section(sym.section).relocations:
         at = r.offset - sym.value
+        if r.type == 20 and 0 <= at < size:
+            refs[at] = coff.symbols[r.symbol_index].name
         if r.type == 6 and 0 <= at < size:
             addend = int.from_bytes(coff.bytes(sym.section, r.offset, r.width), "little", signed=True)
             refs[at] = coff.symbols[r.symbol_index].name + (f"{addend:+#x}" if addend else "")
@@ -69,9 +89,20 @@ def arithmetic(code, lines, refs):
     advances = {}
     stack = []
     result = []
-    for ins in decoder.disasm(code, 0):
+    memory = Stack(refs)
+    instructions = list(decoder.disasm(code, 0))
+    targets = {ins.operands[0].imm for ins in instructions if ins.mnemonic.startswith(("j", "loop"))
+               and ins.operands and ins.operands[0].type == capstone.CS_OP_IMM}
+    for ins in instructions:
+        if ins.address in targets:
+            memory.clear()
+            stack.clear()
+            advances.clear()
         op = ins.mnemonic
         if not op.startswith("f"):
+            memory.integer(ins, capstone)
+            if op.startswith(("j", "loop", "ret", "call")):
+                stack.clear()
             # A scheduled pointer increment can fall on either side of a load.
             # Normalize simple [reg+disp] uses within one straight-line block.
             if op.startswith(("j", "call", "ret")):
@@ -85,7 +116,7 @@ def arithmetic(code, lines, refs):
                 for reg in ins.regs_access()[1]:
                     advances.pop(reg, None)
             continue
-        stack.extend(["?"] * (8 - len(stack)))
+        stack.extend([Value("?")] * (8 - len(stack)))
         arg = ins.op_str.split("ptr ")[-1].replace(" ", "")
         if ins.operands and ins.operands[-1].type == capstone.CS_OP_MEM:
             mem = ins.operands[-1].mem
@@ -98,27 +129,44 @@ def arithmetic(code, lines, refs):
                 arg = f"[{ins.reg_name(mem.base)}{sign}]"
         reg = re.search(r"st\((\d)\)", arg)
         idx = int(reg[1]) if reg else 0
-        value = stack[idx] if reg else arg
+        value = stack[idx] if reg else Value(arg or op)
+        if ins.operands and ins.operands[-1].type == capstone.CS_OP_MEM:
+            value = memory.read(ins, ins.operands[-1], arg)
         if op in ("fld", "fild", "fld1", "fldz"):
-            stack.insert(0, value or op)
+            if op == "fild" and value.source:
+                value = Value(value.text, f"fild({value.source})", value.stores)
+            if op in ("fldz", "fld1"):
+                value = Value(op, op)
+            stack.insert(0, value)
         elif op == "fxch":
             stack[0], stack[idx] = stack[idx], stack[0]
         elif op.startswith(("fst", "fist")):
             if reg:
                 stack[idx] = stack[0]
-            elif op == "fst":
-                stack[0] = value
+            elif ins.operands and ins.operands[0].type == capstone.CS_OP_MEM:
+                place = memory.location(ins, ins.operands[0])
+                memory.write(place, ins.address, stack[0] if op in ("fst", "fstp") else None)
+                if op == "fst":
+                    stack[0] = memory.read(ins, ins.operands[0], arg)
         elif op.startswith(("fadd", "fmul")):
             kind = ADD if op.startswith("fadd") else MUL
             left, right = stack[0], value
             writes_other = op.endswith("p") or (ins.op_str.startswith("st(") and "," in ins.op_str)
             if writes_other:
                 left, right = right, left
-            result.append(Step(ins.address, kind, lines.get(ins.address), left, right))
+            result.append(Step(ins.address, kind, lines.get(ins.address), left.text, right.text, (left, right)))
             dest = idx if writes_other else 0
-            stack[dest] = "sum" if kind == ADD else "product"
+            stack[dest] = memory.result("sum" if kind == ADD else "product")
         elif op.startswith(("fsin", "fcos", "fsqrt", "fdiv", "fsub", "fchs")):
-            stack[0] = op[:4]
+            writes_other = op.endswith("p") or (ins.op_str.startswith("st(") and "," in ins.op_str)
+            stack[idx if writes_other else 0] = memory.result(op[:4])
+        elif op.startswith(("fcom", "fucom")):
+            pass
+        elif op not in ("fnstsw", "fnstcw", "fldcw", "fwait"):
+            # Unsupported x87 transformations must not pass a stale
+            # producer through to the next spill.
+            stack.clear()
+            continue
         if op.endswith("p"):
             stack.pop(0)
             if op.endswith("pp"):
@@ -140,6 +188,8 @@ def align(trace, obj, target, listing):
         raise ValueError("x87 add/multiply streams differ or are empty, cannot assume an operand permutation")
     grouped = defaultdict(list)
     for a, b in zip(ours, theirs):
+        a.resolve(b)
+        b.resolve(a)
         grouped[a.op].append((a, b))
     candidates = defaultdict(list)
     for n in trace.sorted_nodes():
