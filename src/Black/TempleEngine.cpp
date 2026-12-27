@@ -89,6 +89,9 @@ inline void MirrorObject(LH3DObject* object)
 	object->matrix.PreScale(1.0f, -1.0f, 1.0f);
 }
 
+// BW1W120 00794fb0 BW1M119 inlined
+void CloseDoor(int door, float speed);
+
 int InnerRoom::CurrentDoor = -1;
 
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130) || defined(VERSION_BW1WCI)
@@ -230,13 +233,13 @@ void InnerRoom::FastCloseDoor()
 	}
 }
 
-void InnerRoom::CloseDoor(int door, float speed)
+void CloseDoor(int door, float speed)
 {
 	if (door >= 0)
 	{
-		CurrentDoor = door;
+		InnerRoom::CurrentDoor = door;
 	}
-	if (CurrentDoor >= 0 && Temple::DoorPosition <= INNER_ROOM_DOOR_OPEN_POSITION)
+	if (InnerRoom::CurrentDoor >= 0 && Temple::DoorPosition <= INNER_ROOM_DOOR_OPEN_POSITION)
 	{
 		PlayDoorSound(LH_SAMPLE_G_CITADELDOORCLOSE_02);
 		Temple::DoorSpeed = speed;
@@ -541,7 +544,7 @@ void InnerCamera::UpdateMain(InnerRoom* room, float delta_time, int mouse_messag
 		IntroTime += delta_time;
 		if (IntroTime > INNER_CAMERA_INTRO_DOOR_DELAY)
 		{
-			InnerRoom::CloseDoor(-1, INNER_CAMERA_INTRO_CLOSE_SPEED);
+			CloseDoor(-1, INNER_CAMERA_INTRO_CLOSE_SPEED);
 		}
 		lh3dcamera->GetCamera(NULL, StateTime * INNER_CAMERA_MILLISECONDS_PER_SECOND, &current_pos, &CurrentFoc);
 		ZoomScale.x = ZoomScale.y = INNER_CAMERA_INTRO_SETTLE_TIME;
