@@ -136,8 +136,15 @@ public:
 	int            NumLights; /* 0x0 */
 	AEChurchLight* Lights;
 
+	// BW1W120 inlined BW1M119 inlined
+	VolLightManager() : NumLights(0), Lights(NULL) {}
+	// BW1W120 inlined BW1M119 inlined
+	~VolLightManager() { delete[] Lights; }
+
 	// Non-virtual methods
 
+	// BW1W120 0083d520 BW1M119 010cf1c0 (LHCombined Release)
+	void Init(LH3DObject* object, float scale);
 	// BW1W120 inlined BW1M119 inlined
 	void Draw()
 	{

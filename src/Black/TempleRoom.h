@@ -131,6 +131,8 @@ struct InnerRoom
 	static void SetDoorMatrices();
 	// BW1W120 00794f70 BW1M119 01544f90
 	static void FastCloseDoor();
+	// BW1W120 00794fb0 BW1M119 inlined
+	static void CloseDoor(int door, float speed);
 	// BW1W120 00794d30 BW1M119 01545270
 	static void UpdateDoorState(float delta_time);
 	// BW1W120 00794f30 BW1M119 01545040

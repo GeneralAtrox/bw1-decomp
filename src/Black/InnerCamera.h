@@ -26,6 +26,14 @@ enum INNER_CAMERA_STATE
 	INNER_CAMERA_STATE_FOCUSED = 4,
 };
 
+enum INNER_CAMERA_DOOR_STAGE
+{
+	INNER_CAMERA_DOOR_APPROACH = 0,
+	INNER_CAMERA_DOOR_PASSAGE = 1,
+	INNER_CAMERA_DOOR_FINISHED = 2,
+	INNER_CAMERA_DOOR_SKIPPED = 3,
+};
+
 enum INNER_CAMERA_HIT
 {
 	INNER_CAMERA_HIT_NONE = -1,
@@ -34,12 +42,14 @@ enum INNER_CAMERA_HIT
 
 struct InnerCamera
 {
-	Zoomer3d    ZoomerPos;
-	Zoomer3d    ZoomerFoc;
-	uint32_t    State;
-	uint32_t    field_0x128;
-	int32_t     HighlightedDoor;
-	int         TargetRoom;
+	Zoomer3d ZoomerPos;
+	Zoomer3d ZoomerFoc;
+
+	uint32_t                State;
+	INNER_CAMERA_DOOR_STAGE DoorStage;
+	int32_t                 HighlightedDoor;
+	int                     TargetRoom;
+
 	uint32_t    PrevMouseMessage;
 	uint32_t    RightButtonDown;
 	uint32_t    ClickHitType;
@@ -57,7 +67,7 @@ struct InnerCamera
 	Zoomer3d    IntroStartFocus;
 	Zoomer3d    IntroStartPosition;
 	bool        BlendFromIntroStart;
-	uint8_t     field_0x399;
+	bool        BlendToIntroEnd;
 	uint8_t     field_0x39a;
 	uint8_t     field_0x39b;
 	LHPoint     Pos0x39c;
@@ -68,16 +78,14 @@ struct InnerCamera
 	LHPoint     current_pos;
 	LHPoint     CurrentFoc;
 	Point2D     ZoomScale;
-	uint8_t     field_0x3f4;
+	bool        UpdateDestination;
 	uint8_t     field_0x3f5[0x3];
 	uint32_t    MouseHitType;
 	float       field_0x3fc;
 	float       field_0x400;
 	uint8_t     field_0x404[0x1c];
-	float       field_0x420;
-	float       field_0x424;
-	uint32_t    field_0x428;
-	LHPoint     field_0x42c;
+	LHPoint     RotationVelocity;
+	LHPoint     MoveVelocity;
 	uint32_t    NextState;
 	LH3DCamera* lh3dcamera;
 	LHPoint     HitNormal;
@@ -93,7 +101,7 @@ struct InnerCamera
 	// BW1W120 00796920 BW1M119 01542ac0
 	virtual void PreDraw();
 	// BW1W120 00797140 BW1M119 015422d0
-	virtual void Init(char* param_1);
+	virtual void Init(char* file_name);
 	// BW1W120 007885f0 BW1M119 0128b780
 	virtual void Reinit()
 	{
@@ -110,13 +118,13 @@ struct InnerCamera
 	virtual void Update(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
 	                    bool param_6);
 	// BW1W120 00795ce0 BW1M119 01542d90
-	virtual void UpdateMain(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
-	                        bool param_6);
+	virtual void UpdateMain(InnerRoom* room, float delta_time, int mouse_message, int right_button,
+	                        const LHCoord& coord, bool mouse_down);
 	// BW1W120 007965f0 BW1M119 01542be0
 	virtual void UpdateState(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
 	                         bool param_6);
 	// BW1W120 00795570 BW1M119 01544050
-	virtual void FocusOnSubMesh(LH3DMesh* param_1, int param_2, float param_3, float param_4, float param_5);
+	virtual void FocusOnSubMesh(LH3DMesh* mesh, int sub_mesh, float offset_x, float offset_y, float offset_z);
 	// BW1W120 007957c0 BW1M119 01543b70
 	virtual void TriggerIntro(bool snap, Zoomer3d* position, Zoomer3d* focus);
 	// BW1W120 007974c0 BW1M119 015420d0

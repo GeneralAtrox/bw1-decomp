@@ -2,7 +2,7 @@
 #define BW1_DECOMP_MINI_MAP_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
-#include <stdint.h> /* For uint32_t, uint8_t */
+#include <stdint.h> /* For uint8_t */
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
@@ -15,15 +15,16 @@ struct LH3DTexture;
 
 struct MiniMapCell
 {
-	uint32_t field_0x0;
-	int      Player;
-	int      Influence;
+	uint8_t Height;
+	int     Player;
+	int     Influence;
 };
 static_assert(sizeof(MiniMapCell) == 0xc, "Data type is of wrong size");
 
 #define MINI_MAP_SIZE 64
 
 #define MINI_MAP_METRES_PER_CELL 80.0f
+#define MINI_MAP_CELLS_PER_METRE (1.0f / MINI_MAP_METRES_PER_CELL)
 
 class MiniMap
 {
@@ -47,6 +48,16 @@ public:
 	void BuildMapTex();
 	// BW1W120 007977a0 BW1M119 01541360
 	void DrawMap();
+	// BW1W120 inlined BW1M119 inlined
+	uint8_t GetHeight(int x, int z) const
+	{
+		if (x < 0 || z < 0 || x > MINI_MAP_SIZE || z > MINI_MAP_SIZE)
+		{
+			return 0;
+		}
+		return Cells[z][x].Height;
+	}
+
 	// BW1W120 00797590 BW1M119 01541c30
 	LHPoint CalcPoint(float x, float z, float* map_height);
 	// BW1W120 00797760 BW1M119 01541b70

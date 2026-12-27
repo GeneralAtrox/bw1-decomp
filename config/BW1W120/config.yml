@@ -1945,6 +1945,20 @@ add_relocations:
     type: x86_abs32
     target: '?LoResPictureMaterials@PictureRoomBase@@2PAPAULH3DMaterial@@A'
     addend: 0xC
+# MiniMap::DrawMap takes the addresses of the three cached vertices with LEA.
+  - source: 0x00797DEC
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x00797E08
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x00797E10
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+# MiniMap::BuildMapTex indexes the island block table with a displacement that dtk leaves unrelocated.
+  - source: 0x00797F7A
+    type: x86_abs32
+    target: '?g_index_block@LH3DIsland@@2PAY0CA@EA'
 # UniverseRoom::~UniverseRoom's jump to PictureRoomBase::~PictureRoomBase (dtk leaves it unrelocated).
   - source: 0x0079CEC7
     type: x86_rel32
