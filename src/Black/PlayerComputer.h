@@ -879,9 +879,10 @@ public:
 #define PLAYER_ACTION_HAND_VERY_FAR_STEP     100.0f
 #define PLAYER_ACTION_HAND_FAR_STEP          10.0f
 #define PLAYER_ACTION_SHORT_DURATION         0.1f
-#define PLAYER_ACTION_DEBUG_CATEGORY         4
-#define PLAYER_ACTION_HAND_HEIGHT            10.0f
-#define PLAYER_ACTION_GESTURE_SCALE          30.0f
+
+#define PLAYER_ACTION_DEBUG_CATEGORY 4
+#define PLAYER_ACTION_HAND_HEIGHT    10.0f
+#define PLAYER_ACTION_GESTURE_SCALE  30.0f
 
 class PlayerActionState : public GameThingWithPos
 {

@@ -34,9 +34,9 @@
 #include <string.h>
 #include <windows.h>
 
-// BW1W120 00932d04
+// BW1W120 00932d04 BW1M119 016571e4
 const float HandNearDistance = 80.0f;
-// BW1W120 00d47f48
+// BW1W120 00d47f48 BW1M119 01657230
 static float HandTooCloseDistance = HandNearDistance * 0.33f;
 
 int PlayerActionState::SubStateInitiatePickUpObject(LHLinkedList<PlayerSubActionArgument*>& arguments)
@@ -313,7 +313,8 @@ int PlayerActionState::SubStatePerformThrowObjectInHandAtPos(LHLinkedList<Player
 	LHPoint           target = arguments.GetAtPosition(0)->PointValue;
 	float             time = (float)sqrt((target - HandPoint).GetNormSq() / OBJECT_GRAVITY);
 	LHPoint           gravity(0.0f, -OBJECT_GRAVITY, 0.0f);
-	status->HandPhysics.ThrowVelocity = (target - HandPoint - gravity * (time * time * 0.5f)) * (1.0f / time);
+	LHPoint           velocity = (target - HandPoint - gravity * (time * time * 0.5f)) * (1.0f / time);
+	status->HandPhysics.ThrowVelocity = velocity;
 	status->HandPhysics.ThrowAngularVelocity.Set(0.0f, 0.0f, 0.0f);
 	status->HandPhysics.HandPos = HandPoint;
 	status->HandPhysics.HandAngleX = 0.0f;
@@ -378,7 +379,8 @@ int PlayerActionState::SubStatePerformGiveObjectInHandToCreature(LHLinkedList<Pl
 	LHPoint           target = arguments.GetAtPosition(0)->Thing->GetInteractPos().GetLHPoint();
 	float             time = (float)sqrt((target - HandPoint).GetNormSq() / OBJECT_GRAVITY);
 	LHPoint           gravity(0.0f, -OBJECT_GRAVITY, 0.0f);
-	status->HandPhysics.ThrowVelocity = (target - HandPoint - gravity * (time * time * 0.5f)) * (1.0f / time);
+	LHPoint           velocity = (target - HandPoint - gravity * (time * time * 0.5f)) * (1.0f / time);
+	status->HandPhysics.ThrowVelocity = velocity;
 	status->HandPhysics.ThrowAngularVelocity.Set(0.0f, 0.0f, 0.0f);
 	status->HandPhysics.HandPos = HandPoint;
 	status->HandPhysics.HandAngleX = 0.0f;
@@ -700,7 +702,7 @@ int PlayerActionState::SubStatePerformMakeGesture(LHLinkedList<PlayerSubActionAr
 {
 	MAGIC_TYPE   magic = (MAGIC_TYPE)arguments.GetAtPosition(0)->IntValue;
 	GESTURE_TYPE gesture = GetGesture(magic, arguments.GetAtPosition(1)->IntValue);
-	// BW1W120 00c00a1c
+	// BW1W120 00c00a1c BW1M119 016d4e68
 	static float gestureTurns = 30.0f;
 	GestureProgress += 1.0f / (AnimatedGestures::RelativeTotalDistance(gesture) * gestureTurns);
 	GestureProgress = min(GestureProgress, 1.0f);
