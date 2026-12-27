@@ -911,6 +911,8 @@ public:
 	void DoNothing(long param_1);
 	// BW1W120 0048a530
 	void ValidateFightEvent(unsigned long time);
+	// BW1W120 00c6420c BW1M119 01a829d0
+	static bool32_t LastFightIntersectionPending;
 	// BW1W120 0048a570
 	void ValidateLastFightIntersection(unsigned long time);
 	// BW1W120 0048cc20

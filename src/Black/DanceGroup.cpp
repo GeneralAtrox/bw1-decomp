@@ -19,6 +19,8 @@
 #include "Utils.h"           /* For class GUtils */
 #include "VillagerInfo.h"    /* For class GVillagerInfo */
 
+bool32_t DanceGroup::EditorActive;
+
 uint32_t DanceGroup::GetSaveType()
 {
 	return GAME_THING_TYPE_DANCE_GROUP;

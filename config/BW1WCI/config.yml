@@ -1773,6 +1773,11 @@ add_relocations:
     target: '_InterfaceMessageSets'
     addend: 0x38
 
+# InterfaceActionSetLandscapeMovement stops at the Flags member one past GWater::g_circle.
+  - source: 0x005E76AC
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
 # CalculateHandState indexes the array of member function pointers by action state.
   - source: 0x005ED37A
     type: x86_abs32

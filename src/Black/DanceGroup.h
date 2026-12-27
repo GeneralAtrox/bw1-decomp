@@ -221,6 +221,8 @@ class DanceGroup : public GameThing
 public:
 	// BW1W120 00be8290 BW1M119 019701a4
 	static int NextUntitledNumber;
+	// BW1W120 00cc5cc8 BW1M119 01b13500
+	static bool32_t EditorActive;
 
 	Dance*          Dancer; /* 0x14 */
 	GroupBehaviour* behaviour;

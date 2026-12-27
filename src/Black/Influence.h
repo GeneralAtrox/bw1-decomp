@@ -43,6 +43,10 @@ public:
 class InfluenceRing : public GameThingWithPos
 {
 public:
+#ifdef VERSION_BW1WCI
+	// BW1WCI 005e3010 BW1MCI119 01118580
+	static bool32_t HasInflenceRing(GameThingWithPos* thing);
+#endif
 	// BW1W120 005cdb90 BW1M119 0105c050
 	static void ProcessRings();
 	// BW1W120 005cd9d0 BW1M119 01105ad0

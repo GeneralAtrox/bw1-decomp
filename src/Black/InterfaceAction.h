@@ -3,6 +3,7 @@
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
+#include "InterfaceFlags.h"
 #include "MapCoords.h" /* For struct MapCoords */
 
 #define INTERFACE_UPDATE_EPSILON 0.01f
@@ -11,5 +12,17 @@
 bool CheckEpsilon(const LHPoint& a, const LHPoint& b);
 // BW1W120 005d26b0 BW1M119 0101c320
 bool CheckEpsilon(const MapCoords& a, const MapCoords& b);
+
+// BW1W120 inlined BW1M119 inlined
+inline void ClearRSystemInProgress(GInterfaceFlags& flags)
+{
+	flags.RSystemInProgress = 0;
+}
+
+// BW1W120 inlined BW1M119 inlined
+inline void SetLandscapeLocked(GInterfaceFlags& flags)
+{
+	flags.LandscapeLocked = 1;
+}
 
 #endif /* BW1_DECOMP_INTERFACE_ACTION_INCLUDED_H */

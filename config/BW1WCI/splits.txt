@@ -1666,14 +1666,15 @@ Black/Interface.cpp:
 	.rdata      start:0x00981B3C end:0x00982110
 	.rdata$r    start:0x00A21F98 end:0x00A2212C
 	.CRT$XCU    start:0x00A368C4 end:0x00A368E8 align:4
-	.data       start:0x00C62690 end:0x00C626E8
+	.data       start:0x00C62690 end:0x00C626E4
 	.bss        start:0x00D95F58 end:0x00D95F98
 
 Black/InterfaceAction.cpp:
 	.text       start:0x005E5D70 end:0x005E9CE0
 	.rdata      start:0x00982110 end:0x00982128
 	.CRT$XCU    start:0x00A368E8 end:0x00A36910 align:4
-	.bss        start:0x00D95F98 end:0x00D964AC
+	.data       start:0x00C626E4 end:0x00C626E5
+	.bss        start:0x00D95F98 end:0x00D964A9
 
 Black/InterfaceActionStates.cpp:
 	.text       start:0x005E9CE0 end:0x005EAC70

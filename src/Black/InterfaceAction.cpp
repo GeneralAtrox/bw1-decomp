@@ -31,8 +31,11 @@
 #include "CreatureMental.h"
 #include "CreatureMentalEditor.h"
 #include "CreaturePhysical.h"
+#include "CreatureSubStateTableEntry.h"
 #include "Creature3D.h"
+#include "DanceGroup.h"
 #include "DialogBoxBase.h"
+#include "EditingDebugBox.h"
 #include "FishFarm.h" /* For FishFarm */
 #include "Fragment.h" /* For Fragment */
 #include "FrontEnd.h"
@@ -88,8 +91,13 @@ InterfaceActionStateTableEntry InterfaceActionStateTableEntry::StateTable[INTERF
 
 void GInterface::InterfaceActionValidateObjectsForStates()
 {
+#ifdef VERSION_BW1WCI
+	if (IsActive() && GGame::g_game->GetCamera() && GGame::g_game->GetCamera()->GetCurrentMode()->IsScriptedMode() &&
+	    !IsPlayBack(0))
+#else
 	if (IsActive() && GGame::g_game->help_system->WideScreen && GGame::g_game->help_system->GetWideScreenControl() &&
 	    !IsPlayBack(0))
+#endif
 	{
 		SetActive(false);
 	}
@@ -145,6 +153,16 @@ void GInterface::InterfaceActionProcess()
 	GPlayer* player = GetPlayer();
 	InInfluence = Influence::CalculatePlayerInfluence(Collide.GetPos(), player, 0, INFL_CALC_TYPE_ALWAYS_INCLUDE_HAND,
 	                                                  true) > 0.0f;
+#ifdef VERSION_BW1WCI
+	if (!InInfluence)
+	{
+		Object* held = GetStatus()->GetFirstObjectInCurrentHand();
+		if (held && held->IsAvailable())
+		{
+			InInfluence = InfluenceRing::HasInflenceRing(held);
+		}
+	}
+#endif
 	if (InterfaceActionProcessFirstGUIFeatures() == HELP_INTERFACE_RESULT_RESET)
 	{
 		InterfaceActionForceToNormal();
@@ -452,14 +470,12 @@ bool32_t GInterface::InterfaceActionBeginStartLockedSelect(Object* object)
 
 bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 {
-	MapCoords& coords = Collide.pos;
+	MapCoords& coords = Collide.GetPos();
 	LHPoint    cameraPos;
 	GGame::g_game->GetCamera()->GetPosition(cameraPos);
 	LHPoint pos;
-	pos.y = coords.Altitude() + LH3DIsland::GetAltitude(coords);
-	pos.x = coords.WholeX() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
-	pos.z = coords.WholeZ() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
-	float distance = (pos - cameraPos).GetNormSq();
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, pos);
+	float distance = SquareRoot(pos.GetDistanceSq(cameraPos));
 	float x;
 	float z;
 	if (GGame::g_game->MyInterface()->GetRenderHand()->GetMaxDistanceFromUser() <
@@ -474,12 +490,13 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 		handPos -= rayOrigin;
 		LHPoint direction = handPos;
 		direction.Normalize();
-		for (float length = handPos.GetNormSq(); length > INTERFACE_LANDSCAPE_MIN_HAND_DISTANCE; length -= 1.0f)
+		for (float length = SquareRoot(handPos.GetNormeSq()); length > INTERFACE_LANDSCAPE_MIN_HAND_DISTANCE;
+		     length -= 1.0f)
 		{
-			LHPoint point = direction * length + rayOrigin;
+			LHPoint point = rayOrigin + direction * length;
 			point.y = LH3DIsland::GetAltitude(point);
 			point -= rayOrigin;
-			if (point.GetNormSq() <= maxDistance)
+			if (SquareRoot(point.GetNormeSq()) <= maxDistance)
 			{
 				handPos = point;
 				break;
@@ -490,16 +507,12 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 		int screenY;
 		if (LH3DTech::ProjectPoint(&handPos, &screenX, &screenY) == 2)
 		{
-			LHCoord screenPos(screenX, screenY);
-			LHSys.mouse.SetPosition(&screenPos);
+			LHSys.mouse.SetPosition(&LHCoord(screenX, screenY));
 			GGame::g_game->MyInterface()->GetRenderHand()->SetPos(handPos);
 			GGame::g_game->MyInterface()->GetRenderHand()->BlendToNewPosition();
-			Collide.pos = MapCoords(handPos);
-			Collide.PosDistance = FLT_MAX;
-			pos.y = coords.Altitude() + LH3DIsland::GetAltitude(coords);
-			pos.x = coords.WholeX() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
-			pos.z = coords.WholeZ() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
-			distance = (pos - cameraPos).GetNormSq();
+			Collide.SetPos(MapCoords(handPos), FLT_MAX);
+			GLandscape::ConvertMapCoordToLandscapePoint(coords, pos);
+			distance = SquareRoot(pos.GetDistanceSq(cameraPos));
 		}
 	}
 	if (GGame::g_game->MyInterface()->GetRenderHand()->GetMaxDistanceFromUser() <
@@ -509,51 +522,41 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 	{
 		return true;
 	}
-	flags.LandscapeLocked = 1;
+	SetLandscapeLocked(flags);
 	CameraMoved = false;
 	SetActionState(INTERFACE_ACTION_STATE_LANDSCAPE);
 	bool32_t splash = false;
-	if (coords.InBounds() && coords.IsLand() == 1)
+	if (coords.InBounds())
 	{
-		if (!GGame::g_game->help_system->IsInScriptWideScreen())
+		if (coords.IsLand() == true)
 		{
-			GGame::g_game->SetPacket(PACKET_TYPE_CREATE_SPOT_VISUAL, coords, SPOT_VISUAL_GRIP_LANDSCAPE);
-			SoundTag::Create(coords,
-			                 SoundTag::GetRandomSample(LH_SAMPLE_G_HANDGRABLAND_01,
-			                                           LH_SAMPLE_G_HANDGRABLAND_06 - LH_SAMPLE_G_HANDGRABLAND_01 + 1),
-			                 false, LH_SAMPLE_PLAY_TYPE_RESTART, 0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+			if (!GGame::g_game->help_system->IsInScriptWideScreen())
+			{
+				GGame::g_game->SetPacket(PACKET_TYPE_CREATE_SPOT_VISUAL, coords, SPOT_VISUAL_GRIP_LANDSCAPE);
+				SoundTag::Create(
+					coords,
+					SoundTag::GetRandomSample(LH_SAMPLE_G_HANDGRABLAND_01,
+				                              LH_SAMPLE_G_HANDGRABLAND_06 - LH_SAMPLE_G_HANDGRABLAND_01 + 1),
+					false, LH_SAMPLE_PLAY_TYPE_RESTART, 0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+			}
+		}
+		else
+		{
+			splash = true;
 		}
 	}
 	else
 	{
 		splash = true;
 	}
-	if (splash && !GGame::g_game->Paused &&
-	    GGame::g_game->MyInterface()->GetRenderHand()->DynamicShadow->CarriedObject == NULL)
+	splash = GGame::g_game->Paused ? false : splash;
+	if (splash && GGame::g_game->MyInterface()->GetRenderHand()->DynamicShadow->CarriedObject == NULL)
 	{
 		LHPoint splashPos = pos;
 		splashPos.y = INTERFACE_SPLASH_HEIGHT;
 		unsigned long colour =
 			(LandCell::g_darkness_to_color[LAND_CELL_MAX_DARKNESS] & 0xffffff) | INTERFACE_SPLASH_CIRCLE_ALPHA;
-		float angle = Random(0.0f, TWO_PI);
-		for (unsigned long i = 0; i < GWATER_MAX_CIRCLES; i++)
-		{
-			if (!GWater::g_circle[i].IsValid())
-			{
-				GWater::g_circle[i].SetValid(true);
-				GWater::g_circle[i].Pos.Set(splashPos);
-				GWater::g_circle[i].Growth = INTERFACE_SPLASH_CIRCLE_GROWTH;
-				GWater::g_circle[i].Age = 0;
-				GWater::g_circle[i].Size = 1.0f;
-				GWater::g_circle[i].Aspect = 1.0f;
-				GWater::g_circle[i].Frame = GWATER_PLOUF_FRAME;
-				GWater::g_circle[i].Angle = angle;
-				GWater::g_circle[i].Colour = colour;
-				GWater::g_circle[i].AgeSpeed = 1.0f;
-				GWater::g_count_activated_circle++;
-				break;
-			}
-		}
+		GWater::AddCircle(splashPos, INTERFACE_SPLASH_CIRCLE_GROWTH, Random(0.0f, TWO_PI), colour);
 		LH_SamplePlayOptions options;
 		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
 		static int splashSample = 0;
@@ -569,8 +572,8 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 		options.ZPos = splashPos.z;
 		options.Follow = false;
 		GGlobal::Global.audio->PlaySoundEffect(&options);
-		FishRush::g_emergency = splashPos;
 		FishRush::g_b_er_valid = true;
+		FishRush::g_emergency = splashPos;
 	}
 	return true;
 }
@@ -607,7 +610,7 @@ bool32_t GInterface::InterfaceActionEndLockedSelect(Object* object)
 }
 
 // BW1W120 00d1822c
-static int HandPositionSequence;
+static int HandPositionSequence = 0;
 
 void GInterface::InterfaceActionUpdateAllInterfaceStatus()
 {
@@ -621,7 +624,8 @@ void GInterface::InterfaceActionUpdateAllInterfaceStatus()
 	GGame::g_game->GetCamera()->GetPosition(cameraPos);
 	LHPoint cameraFocus;
 	GGame::g_game->GetCamera()->GetFocus(cameraFocus);
-	LHPoint    handPos = GetRenderHand()->GetPos();
+	LHPoint handPos;
+	handPos = GetRenderHand()->GetPos();
 	MapCoords& pos = Collide.GetPos();
 	if (updateCount && !status->NeedsContinualPackets())
 	{
@@ -700,7 +704,7 @@ void GInterface::StopUsingRSystem()
 	GetSpellSeedInHand();
 	EnterCriticalSection(&MouseControl);
 	SoundTag::Remove(this, LH_SAMPLE_G_HANDGESTURE_02, AUDIO_SFX_BANK_TYPE_IN_GAME);
-	flags.RSystemInProgress = 0;
+	ClearRSystemInProgress(flags);
 	flags.RSystemStopped = 1;
 	LeaveCriticalSection(&MouseControl);
 }
@@ -779,24 +783,23 @@ bool32_t GInterface::IsMyCreatureFighting()
 
 void GInterface::ResetActionState()
 {
-	if (GGame::g_game)
+	if (!GGame::g_game)
 	{
-		if (!IsActive())
+		SetActionState(INTERFACE_ACTION_STATE_NORMAL);
+		return;
+	}
+	if (!IsActive())
+	{
+		SetActionState(INTERFACE_ACTION_STATE_INTERFACE_OFF);
+		return;
+	}
+	if (GGame::g_game->GetCamera())
+	{
+		CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
+		if (IsMyCreatureFighting() && mode && mode->HasFight && !GetStatus()->GetFirstObjectInCurrentHand())
 		{
-			SetActionState(INTERFACE_ACTION_STATE_INTERFACE_OFF);
+			SetActionState(INTERFACE_ACTION_STATE_FIGHTING);
 			return;
-		}
-		if (GGame::g_game->GetCamera())
-		{
-			CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
-			if (IsMyCreatureFighting() && mode && mode->HasFight)
-			{
-				if (!status->GetFirstObjectInCurrentHand())
-				{
-					SetActionState(INTERFACE_ACTION_STATE_FIGHTING);
-					return;
-				}
-			}
 		}
 	}
 	SetActionState(INTERFACE_ACTION_STATE_NORMAL);
@@ -814,6 +817,10 @@ HELP_INTERFACE_RESULT GInterface::InterfaceActionProcessFirstGUIFeatures()
 	}
 	else if (PSysEditorInterface::ProcessHand(Collide.GetPos(), flags.SelectLockOff, flags.ApplyLockOff) ==
 	         HELP_INTERFACE_RESULT_RESET)
+	{
+		return HELP_INTERFACE_RESULT_RESET;
+	}
+	else if (DanceGroup::EditorActive && !FrontEnd::EditingDebugDialog->IsVisible())
 	{
 		return HELP_INTERFACE_RESULT_RESET;
 	}
@@ -901,8 +908,12 @@ bool32_t GInterface::InterfaceActionSelectInterfacePosToFight(const MapCoords& c
 			LH3DCreature* creature3d = creature->GetCreature3D();
 			LHPoint       point;
 			GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
+#ifdef VERSION_BW1WCI
+			if (point.GetDistance2D(creature3d->ArenaCentre) < creature3d->ArenaRadius)
+#else
 			if (point.GetDistance2D(creature3d->ArenaCentre) < creature3d->ArenaRadius &&
 			    creature3d->NumFightIntersections < LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
+#endif
 			{
 				LHPoint  direction = point - creature3d->position;
 				LHMatrix matrix;
@@ -946,8 +957,12 @@ bool32_t GInterface::InterfaceActionApplyInterfacePosToFight(const MapCoords& co
 			LH3DCreature* creature3d = creature->GetCreature3D();
 			LHPoint       point;
 			GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
+#ifdef VERSION_BW1WCI
+			if (point.GetDistance2D(creature3d->ArenaCentre) < creature3d->ArenaRadius)
+#else
 			if (point.GetDistance2D(creature3d->ArenaCentre) < creature3d->ArenaRadius &&
 			    creature3d->NumFightIntersections < LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
+#endif
 			{
 				LHPoint  direction = point - creature3d->position;
 				LHMatrix matrix;
@@ -1058,10 +1073,10 @@ bool32_t GInterface::InterfaceActionGiveHandObjectToObject(Object* object, Objec
 
 bool32_t GInterface::InterfaceActionHandObjectApplyToObject()
 {
-	Object* held = GetStatus()->GetFirstObjectInCurrentHand();
+	Object* held = status->GetFirstObjectInCurrentHand();
 	Object* target = Collide.GetObjectA();
 	if (target && GetStatus()->ObjectHeldInHand() && target->ValidAsInterfaceTarget() &&
-	    held->ValidToApplyThisToObject(GetStatus(), target) == 1)
+	    held->ValidToApplyThisToObject(GetStatus(), target) == true)
 	{
 		if (!AppliedTurn)
 		{
@@ -1099,8 +1114,8 @@ bool32_t GInterface::InterfaceActionHandObjectApplyToObject()
 			GGame::g_game->SetPacket(PACKET_TYPE_APPLY_OBJECT_TO_HAND_OBJECT, target->GetIndexOffset(),
 			                         &GesturePacketData);
 			InterfaceActionAppliedTurn();
-			SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_APPLY_RELEASE_NO_ACTION);
 		}
+		SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_APPLY_RELEASE_NO_ACTION);
 		return true;
 	}
 	return false;
@@ -1131,9 +1146,10 @@ bool32_t GInterface::InterfaceActionHandObjectApplyToPos()
 			if (PowerUpVisualActive)
 			{
 				LHPoint& visualPos = PowerUpVisualPos;
-				GesturePacketData.Position = visualPos;
-				GesturePacketData.Size = PowerUpVisualScale;
-				GesturePacketData.Gesture = PowerUpVisualLevel;
+				GetGesturePacketData()->Position = visualPos;
+				float visualScale = PowerUpVisualScale;
+				GetGesturePacketData()->Size = visualScale;
+				GetGesturePacketData()->Gesture = PowerUpVisualLevel;
 				if (seed->GetCastGesture())
 				{
 					coords.SetX(visualPos.x);
@@ -1308,7 +1324,11 @@ Object* GInterface::InterfaceActionCheckPosForApplyObject(const MapCoords& pos)
 
 bool32_t GInterface::InterfaceActionApplyMapPos(const MapCoords& pos)
 {
+#ifdef VERSION_BW1WCI
+	if (pos.IsZero() || !pos.InBounds())
+#else
 	if (pos.IsZero())
+#endif
 	{
 		return true;
 	}
@@ -1343,7 +1363,7 @@ bool32_t GInterface::InterfaceActionApplyLeash(Object* object)
 	{
 		return false;
 	}
-	CREATURE_SUB_STATE_ACTIONS action = CREATURE_SUB_STATE_ACTIONS_LAST;
+	CREATURE_SUB_STATE_ACTIONS action = NUM_CREATURE_SUB_STATES;
 	if (creature->mind->agenda.SubActionAgenda.NumSubActions > 0)
 	{
 		action = creature->mind->agenda.SubActionAgenda.GetCurrentSubAction()->Action;
@@ -1354,6 +1374,37 @@ bool32_t GInterface::InterfaceActionApplyLeash(Object* object)
 		return true;
 	}
 	return false;
+}
+
+bool32_t GInterface::InterfaceActionFightSpecialMove(Creature* creature, long move)
+{
+	Creature* myCreature = GGame::g_game->MyPlayer()->GetCreature();
+	if (myCreature)
+	{
+		LH3DCreature* myCreature3d = myCreature->physical->Creature3d;
+		if (myCreature3d->NumFightIntersections >= LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
+		{
+			return true;
+		}
+		Creature* opponent = myCreature->mind->agenda.SubActionAgenda.Partner;
+		if (opponent)
+		{
+			LH3DCreature* opponent3d = opponent->physical->Creature3d;
+			LHPoint       origin = *myCreature3d->GetAnusPos();
+			LHPoint       direction = *opponent3d->GetAnusPos() - origin;
+			MeshIntersect intersect;
+			if (!intersect.GetNearestIntersection(opponent3d->GetMesh(), opponent3d->GetMatrixBuffer(), &origin,
+			                                      &direction, false, NULL, NULL, false))
+			{
+				return true;
+			}
+			myCreature3d->AddFightIntersection(0, intersect);
+			LH3DCreature::LastFightIntersectionPending = false;
+			GGame::g_game->SetPacket(PACKET_TYPE_FIGHT_APPLY_TO_OBJECT, creature->GetIndexOffset(),
+			                         (unsigned long)CTR_HIT_SPECIAL);
+		}
+	}
+	return true;
 }
 
 bool32_t GInterface::InterfaceActionFightToObject(Object* object, PACKET_TYPE packet_type, bool32_t apply)
@@ -1464,6 +1515,9 @@ bool32_t GInterface::InterfaceActionDoubleApply()
 				}
 			}
 			else if (object != creature && object->ValidAsInterfaceTarget() == true &&
+#ifdef VERSION_BW1WCI
+			         !(object->GameThing::Flags & GAME_THING_FLAG_NOT_LEASHABLE) &&
+#endif
 			         creature->GetInterfaceStatusLeashOn() == GetStatus())
 			{
 				if (dynamic_cast<OneOffSpellSeed*>(object))
@@ -1531,8 +1585,7 @@ bool32_t GInterface::InterfaceActionEndFightAction()
 {
 	long time = GGame::g_game->RenderTime - ActionStartTime;
 	long turnTime = (GGame::g_game->GetGameTurn() - ActionStartGameTurn + 1) * GAME_MILLISECONDS_PER_TURN;
-	if (time >= turnTime)
-		time = turnTime;
+	time = min(time, turnTime);
 	GGame::g_game->SetPacket(PACKET_TYPE_END_FIGHT_TO_OBJECT, time, 0L);
 	GGame::g_game->MyPlayer()->GetCreature()->physical->Creature3d->ValidateLastFightIntersection(time);
 	ResetActionState();
