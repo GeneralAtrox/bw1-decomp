@@ -23,6 +23,7 @@
 #include "Tree.h"
 #include "Utils.h"
 #include "VillagerInfo.h"
+#include "VillagerStates.h"
 #include "VillagerStateTableInfo.h"
 
 bool32_t Villager::HomeDecideWhatToDo()

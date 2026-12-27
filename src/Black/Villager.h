@@ -62,10 +62,7 @@ class WorshipSite;
 
 #define VILLAGER_SCRIPT_CHILD_AGE 10
 
-class SortedObject : public Object
-{
-};
-
+class SortedObject;
 class GVillagerStateTableInfo;
 class Villager;
 
@@ -112,6 +109,9 @@ struct DiscipleInfo
 #define VILLAGER_SKELETON_MESH 511
 #endif
 #define VILLAGER_NEIGHBOUR_SPIRAL_CELLS 49
+#define VILLAGER_INTERACT_SPIRAL_CELLS  9
+#define VILLAGER_INTERACT_DISTANCE      6.0f
+#define VILLAGER_MIN_INTERACT_DESIRE    0.001f
 
 enum VILLAGER_STATE_RESULT
 {
@@ -214,6 +214,19 @@ enum VILLAGER_FLAGS
 class Villager : public Living
 {
 public:
+	enum UNION2
+	{
+		UNION2_PARTNER = 3,
+		UNION2_CLOSEST_OBJECT = 4,
+		UNION2_FISHERMAN = 5,
+		UNION2_FARMER = 6,
+		UNION2_FORESTER = 9,
+		UNION2_WORSHIP = 10,
+		UNION2_FOOTBALL = 11,
+		UNION2_TRADER = 13,
+		UNION2_BUILDER = 14,
+	};
+
 	uint16_t             Flags;
 	LHListNode<Villager> next;
 	float                food;
@@ -1107,12 +1120,17 @@ public:
 	void DecreaseNumWoundedInTown();
 	// BW1W120 00756be0 BW1M119 0156cb60
 	void FindChildrenAndOrphanThem();
+	// BW1W120 inlined BW1M119 01004290
+	void SetCurrentUnion2Element(UNION2 element) {}
+
 	// BW1W120 00756d30 BW1M119 0157b5f0
 	bool32_t InteractDecideWhatToDoForOtherVillager();
 	// BW1W120 00756e10 BW1M119 0157b580
 	bool32_t InteractDecideWhatToDo();
+#ifndef VERSION_BW1W100
 	// BW1W120 00756e20 BW1M119 0157b4d0
 	uint32_t GetDiscipleInteractState();
+#endif
 	// BW1W120 00756e80 BW1M119 0102d9a0
 	bool32_t FindCloseObjectsForInteract(LHOrderedLinkedList<SortedObject>* objects, const MapCoords& pos);
 	// BW1W120 00757180 BW1M119 0157b170
