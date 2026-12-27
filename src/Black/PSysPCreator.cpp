@@ -40,17 +40,16 @@
 #include <Lionhead/LH3DLib/development/LH3DSprite.h>
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 
-// BW1W120 00d4ed60 BW1M119 01b42a90
-static GJVector<LH3DSprite*> Pool;
+GJVector<LH3DSprite*> SpriteBank::Pool;
 
 void SpriteBank::Reset()
 {
-	for (long i = 0; i < Pool.Size; i++)
+	for (long i = 0; i < Pool.GetSize(); i++)
 	{
-		if (Pool.Data[i] != NULL)
+		if (Pool[i] != NULL)
 		{
-			Pool.Data[i]->Release();
-			Pool.Data[i] = NULL;
+			Pool[i]->Release();
+			Pool[i] = NULL;
 		}
 	}
 	Pool.Clear();
@@ -58,10 +57,10 @@ void SpriteBank::Reset()
 
 LH3DSprite* SpriteBank::CreateSprite(bool32_t use_material)
 {
-	if (Pool.Size != 0)
+	if (Pool.GetSize() != 0)
 	{
-		LH3DSprite* sprite = Pool.Data[Pool.Size - 1];
-		Pool.Size--;
+		LH3DSprite* sprite;
+		Pool.Pop(&sprite);
 		if (sprite != NULL)
 		{
 			sprite->SetToZero();
@@ -77,7 +76,7 @@ LH3DSprite* SpriteBank::CreateSprite(bool32_t use_material)
 
 void SpriteBank::ReleaseSprite(LH3DSprite* sprite)
 {
-	if (Pool.Size >= SPRITE_BANK_MAX_POOLED_SPRITES)
+	if (Pool.GetSize() >= SPRITE_BANK_MAX_POOLED_SPRITES)
 	{
 		sprite->Release();
 	}
@@ -106,10 +105,9 @@ void ParticleCreator::InitAtomColour(AtomCore* core)
 			}
 			if (UsePlayerColorBlend != 1.0f)
 			{
-				uint8_t blend = (uint8_t)(UsePlayerColorBlend * 255.0f);
-				colour = LH3D_BLEND_COLOR(LH3D_COLOR_WHITE, colour, blend);
+				colour = LH3D_BLEND_COLOR(LH3D_COLOR_WHITE, colour, (uint8_t)(UsePlayerColorBlend * 255.0f));
 			}
-			core->Colour = GJUtils::ModulateColor(colour, core->Colour.GetColor());
+			core->Colour = GJUtils::ModulateColor(core->Colour.GetColor(), colour);
 		}
 	}
 	core->Specular = (((SpecColorR << 8) | SpecColorG) << 8) | SpecColorB;
@@ -136,13 +134,9 @@ void ParticleCreator::PreLoadData() {}
 
 ParticleMeshCreator::ParticleMeshCreator(PersistentOwner* owner) : ParticleBaseMeshCreator(owner)
 {
-	MaterialProps.Additive = false;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	UseGlobalAlpha = false;
 	Mesh = NULL;
+	MaterialProps.ApplyToMesh = true;
 	CastShadow = false;
 	NeverClip = false;
 	UseDynamicLighting = false;
@@ -216,28 +210,24 @@ RenderParticle* ParticleMeshCreator::CreateParticle(AtomCore* core)
 ParticleMeshCreatorAnimTextured::ParticleMeshCreatorAnimTextured(PersistentOwner* owner)
 	: ParticleBaseMeshCreator(owner)
 {
-	MaterialProps.Additive = false;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	UseGlobalAlpha = false;
 	Mesh = NULL;
+	MaterialProps.ApplyToMesh = true;
 	CastShadow = false;
+	FrameRate = 1.0f;
+	TextureHeight = PARTICLE_ANIM_DEFAULT_FRAME_SIZE;
+	TextureWidth = PARTICLE_ANIM_DEFAULT_FRAME_SIZE;
 	SlideU = false;
 	SlideV = false;
 	RandomiseInitFrame = false;
 	RandomiseFrameRate = false;
+	FrameRateMax = 10.0f;
+	NumFrames = 1;
 	InitialOffsetFrac = 0.0f;
 	UseDynamicLighting = false;
 	DrawMelted = false;
-	DrawWithLandscapeColor = false;
-	FrameRate = 1.0f;
-	TextureHeight = PARTICLE_ANIM_DEFAULT_FRAME_SIZE;
-	TextureWidth = PARTICLE_ANIM_DEFAULT_FRAME_SIZE;
-	FrameRateMax = 10.0f;
-	NumFrames = 1;
 	StretchY = 1.0f;
+	DrawWithLandscapeColor = false;
 }
 
 ParticleMeshCreatorAnimTextured::~ParticleMeshCreatorAnimTextured()
@@ -298,10 +288,18 @@ RenderParticle* ParticleMeshCreatorAnimTextured::CreateParticle(AtomCore* core)
 		{
 			particle->UseGlobalAlpha = UseGlobalAlpha;
 		}
-		float frameRate = FrameRate;
-		if (RandomiseFrameRate && FrameRateMax != FrameRate)
+		float frameRate;
+		if (RandomiseFrameRate)
 		{
-			frameRate += PSysManager::PSysFloatRand(FrameRateMax - FrameRate);
+			frameRate = FrameRate;
+			if (FrameRateMax != FrameRate)
+			{
+				frameRate += PSysManager::PSysFloatRand(FrameRateMax - FrameRate);
+			}
+		}
+		else
+		{
+			frameRate = FrameRate;
 		}
 		PSysAnimInfo animInfo;
 		long         numFrames;
@@ -342,11 +340,6 @@ RenderParticle* ParticleMeshCreatorAnimTextured::CreateParticle(AtomCore* core)
 
 ParticleGJMeshCreator::ParticleGJMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	MaterialProps.Additive = false;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	Mesh = NULL;
 	MeshFileName = "";
 }
@@ -381,13 +374,9 @@ RenderParticle* ParticleGJMeshCreator::CreateParticle(AtomCore* core)
 
 ParticleAnimCreator::ParticleAnimCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	MaterialProps.Additive = false;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	Mesh = Mesh1 = Mesh2 = NULL;
 	Anim = NULL;
+	MaterialProps.Additive = false;
 	MeshFileName = MeshFileName1 = MeshFileName2 = "";
 	MeshEnum = MSH_INVALID;
 	AnimEnum = ANM_INVALID;
@@ -468,6 +457,13 @@ void ParticleAnimCreator::ForceMeshLoad()
 		Mesh2 = GJUtils::GetSharedMesh(MeshFileName2.c_str(), MaterialProps);
 	}
 }
+
+#ifndef VERSION_BW1W100
+void ParticleAnimCreator::ForceMeshLoad(const std::string& file_name, LH3DMesh** mesh)
+{
+	*mesh = GJUtils::GetSharedMesh(file_name.c_str(), MaterialProps);
+}
+#endif
 
 LH3DObject* ParticleAnimCreator::CreateLH3DObject()
 {
@@ -646,11 +642,6 @@ ParticleLightMap* ParticleLightMapCreator::CreateParticleLightMap(AtomCore* core
 
 ParticleSpriteCreator::ParticleSpriteCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	MaterialProps.Additive = true;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	UseLandscapeColor = false;
 	FileOffset = 0;
 	InitFrame = 0;
@@ -659,7 +650,10 @@ ParticleSpriteCreator::ParticleSpriteCreator(PersistentOwner* owner) : ParticleC
 	TextureFileName = "";
 	FrameRate = 1.0f;
 	StretchVertically = 1.0f;
+	NumFrames = 1;
 	PlayAnim = false;
+	MaterialProps.Additive = true;
+	MaterialProps.cull = true;
 	RandomiseScale = false;
 	RandomiseInitFrame = false;
 	SetHorozontal = false;
@@ -669,7 +663,6 @@ ParticleSpriteCreator::ParticleSpriteCreator(PersistentOwner* owner) : ParticleC
 	SpriteOriginX = SpriteOriginY = 0.0f;
 	RandomiseAngleY = false;
 	IgnoreRotation = false;
-	NumFrames = 1;
 	ScaleAlpha = LH3D_COLOR_OPAQUE;
 	NumSpritesPerRow = LH3D_SPRITE_DEFAULT_FRAMES_PER_ROW;
 }
@@ -855,13 +848,9 @@ RenderParticleMist* ParticleMistCreator::CreateParticleMist(AtomCore* core)
 
 ParticleChainCreator::ParticleChainCreator(PersistentOwner* owner) : ParticleBaseChainCreator(owner)
 {
-	MaterialProps.Additive = true;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	Material = NULL;
 	Texture = NULL;
+	MaterialProps.Additive = true;
 	UseDynamicLighting = false;
 	FileOffset = 0;
 	FrameOfHead = 0;
@@ -961,11 +950,6 @@ RenderParticle* ParticleGoodEvilCreator::CreateParticle(AtomCore* core)
 
 ParticleVolBlendMeshCreator::ParticleVolBlendMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	MaterialProps.Additive = false;
-	MaterialProps.AlphaBlend = false;
-	MaterialProps.cull = true;
-	MaterialProps.ApplyToMesh = true;
-	MaterialProps.Transparent = true;
 	Mesh1 = Mesh2 = NULL;
 	MeshFileName1 = MeshFileName2 = "";
 	FrameRate = 1.0f;

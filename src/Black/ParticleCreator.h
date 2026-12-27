@@ -37,6 +37,19 @@ class RenderParticle;
 #define PARTICLE_SLIDE_FRAMES              1000
 #define PARTICLE_CHAIN_TEXTURE_PER_JOINT   -1
 
+struct PSysMaterialParams : public MaterialProperties
+{
+	// BW1W120 inlined BW1M119 inlined
+	PSysMaterialParams()
+	{
+		Additive = false;
+		AlphaBlend = false;
+		cull = true;
+		ApplyToMesh = true;
+		Transparent = true;
+	}
+};
+
 class ParticleCreator : public Persistent
 {
 public:
@@ -103,7 +116,6 @@ public:
 	bool        FaceCameraSprite;
 	bool        FaceCamera;
 	bool        UseScriptHightlightPulse;
-	uint8_t     field_0x4f;
 };
 static_assert(sizeof(ParticleBaseMeshCreator) == 0x50, "Data type is of wrong size");
 
@@ -158,10 +170,8 @@ public:
 	LH3DMesh*          Mesh2;
 	std::string        MeshFileName1;
 	std::string        MeshFileName2;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 	bool               PlayAnim;
-	uint8_t            field_0x62;
-	uint8_t            field_0x63;
 	float              FrameRate;
 	long               NumFrames;
 };
@@ -189,7 +199,7 @@ public:
 
 	LH3DMesh*          Mesh;
 	bool               CastShadow;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 	bool               UseGlobalAlpha;
 	bool               NeverClip;
 	bool               UseDynamicLighting;
@@ -222,7 +232,7 @@ public:
 
 	LH3DMesh*          Mesh;
 	bool               CastShadow;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 	bool               UseGlobalAlpha;
 	uint8_t            field_0x5b;
 	uint8_t            field_0x5c;
@@ -242,9 +252,6 @@ public:
 	float              InitialOffsetFrac;
 	float              StretchY;
 	bool               DrawWithLandscapeColor;
-	uint8_t            field_0x85;
-	uint8_t            field_0x86;
-	uint8_t            field_0x87;
 };
 static_assert(sizeof(ParticleMeshCreatorAnimTextured) == 0x88, "Data type is of wrong size");
 
@@ -267,7 +274,7 @@ public:
 
 	LH3DMesh*          Mesh;
 	std::string        MeshFileName;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 };
 static_assert(sizeof(ParticleGJMeshCreator) == 0x50, "Data type is of wrong size");
 
@@ -325,6 +332,10 @@ public:
 	void ForceAnimLoad();
 	// BW1W120 006a95e0 BW1M119 inlined
 	void ForceMeshLoad();
+#ifndef VERSION_BW1W100
+	// BW1W120 006a9730 BW1M119 inlined
+	void ForceMeshLoad(const std::string& file_name, LH3DMesh** mesh);
+#endif
 	// BW1W120 006a97f0 BW1M119 01446c70
 	void InitAnimParticle(Particle3DAnim* particle, AtomCore* core);
 
@@ -339,7 +350,7 @@ public:
 	std::string        MeshFileName2;
 	ANIM_LIST          AnimEnum;
 	std::string        AnimFileName;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 	float              FrameToStartBlend;
 	float              FrameToEndBlend;
 	bool               UseSuperSortedPolys;
@@ -348,8 +359,6 @@ public:
 	bool               NeverClip;
 	bool               UseDynamicLighting;
 	bool               UseGlobalAlpha;
-	uint8_t            field_0xa6;
-	uint8_t            field_0xa7;
 };
 static_assert(sizeof(ParticleAnimCreator) == 0xa8, "Data type is of wrong size");
 
@@ -425,7 +434,7 @@ public:
 	LH3DMaterial*      Material;
 	std::string        TextureFileName;
 	long               NumFrames;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 	float              FrameRate;
 	float              StretchVertically;
 	float              SpriteOriginX;
@@ -444,8 +453,6 @@ public:
 	bool               RandomiseFrameDirection;
 	bool               RandomiseAngleY;
 	bool               IgnoreRotation;
-	uint8_t            field_0x82;
-	uint8_t            field_0x83;
 	// BW1W120 006aa0d0 BW1M119 0101e9f0
 	Particle3DSprite* CreateParticle3DSprite(AtomCore* core);
 };
@@ -530,10 +537,8 @@ public:
 	LH3DTexture*       Texture;
 	LH3DMaterial*      Material;
 	std::string        TextureFileName;
-	MaterialProperties MaterialProps;
+	PSysMaterialParams MaterialProps;
 	bool               UseDynamicLighting;
-	uint8_t            field_0x52;
-	uint8_t            field_0x53;
 	long               FileOffset;
 	long               FrameOfHead;
 	long               FrameOfTail;

@@ -4,6 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For LH3D_COLOR_OPAQUE */
+
 #include "PSysRenderParticle.h" /* For struct RenderParticle */
 
 // Forward Declares
@@ -59,14 +61,10 @@ public:
 	LH3DSprite* GetSprite();
 
 	// BW1W120 0055f000 BW1M119 inlined
-	Particle3DSprite() : Alpha(0xff)
+	Particle3DSprite()
+		: Alpha(LH3D_COLOR_OPAQUE), FrameOffset(0), CentreAtBase(0), StretchVertically(0), IgnoreRotation(0),
+		  UseLandscapeColor(0), PreviousScale(1.0f), Scale(1.0f)
 	{
-		FrameOffset = 0;
-		CentreAtBase = 0;
-		StretchVertically = 0;
-		IgnoreRotation = 0;
-		UseLandscapeColor = 0;
-		PreviousScale = Scale = 1.0f;
 		Sprite = NULL;
 		Creator = NULL;
 	}
