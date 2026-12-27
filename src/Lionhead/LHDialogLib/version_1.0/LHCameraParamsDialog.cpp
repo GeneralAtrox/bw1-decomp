@@ -2,15 +2,18 @@
 //
 
 #include "stdafx.h"
+
 #include "LHDialogLib.h"
 #include "LHCameraParamsDialog.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #undef THIS_FILE
+// BW1W120 1001b630 BW1M119 null
 static char THIS_FILE[] = __FILE__;
 #endif
 
+/////////////////////////////////////////////////////////////////////////////
 // CLHCameraParamsDialog dialog
 
 CLHCameraParamsDialog::CLHCameraParamsDialog(CWnd* parent /*=NULL*/) : CDialog(CLHCameraParamsDialog::IDD, parent)
@@ -18,27 +21,33 @@ CLHCameraParamsDialog::CLHCameraParamsDialog(CWnd* parent /*=NULL*/) : CDialog(C
 	//{{AFX_DATA_INIT(CLHCameraParamsDialog)
 	// NOTE: the ClassWizard will add member initialization here
 	//}}AFX_DATA_INIT
-	SavePressed = FALSE;
-	LoadPressed = FALSE;
-	ResetPressed = FALSE;
+
+	SavePressed = false;
+	LoadPressed = false;
+	ResetPressed = false;
 }
 
 void CLHCameraParamsDialog::DoDataExchange(CDataExchange* exchange)
 {
-	// There is no CDialog::DoDataExchange call.
 	//{{AFX_DATA_MAP(CLHCameraParamsDialog)
 	// NOTE: the ClassWizard will add DDX and DDV calls here
 	//}}AFX_DATA_MAP
 }
 
 BEGIN_MESSAGE_MAP(CLHCameraParamsDialog, CDialog)
+
 //{{AFX_MSG_MAP(CLHCameraParamsDialog)
 ON_BN_CLICKED(IDC_SAVE, OnSave)
 ON_BN_CLICKED(IDC_LOAD, OnLoad)
 ON_BN_CLICKED(IDC_RESET, OnReset)
+
 ON_WM_CLOSE()
 //}}AFX_MSG_MAP
+
 END_MESSAGE_MAP()
+
+/////////////////////////////////////////////////////////////////////////////
+// CLHCameraParamsDialog message handlers
 
 void CLHCameraParamsDialog::InitParam(int index, char* name, int value)
 {
@@ -76,17 +85,17 @@ int CLHCameraParamsDialog::GetValue(int index)
 
 void CLHCameraParamsDialog::OnSave()
 {
-	SavePressed = TRUE;
+	SavePressed = true;
 }
 
 void CLHCameraParamsDialog::OnLoad()
 {
-	LoadPressed = TRUE;
+	LoadPressed = true;
 }
 
 void CLHCameraParamsDialog::OnReset()
 {
-	ResetPressed = TRUE;
+	ResetPressed = true;
 }
 
 void CLHCameraParamsDialog::OnClose() {}

@@ -41,7 +41,10 @@ def layout(obj, directory, unit, deleting_destructor_slot):
     _, units = parse_splits(directory / "splits.txt")
     owner, = (item for item in units if item["name"] == unit)
     ranges = {name: (lo, hi) for name, lo, hi, _ in owner["secs"]}
-    addresses = {s["name"]: s["addr"] for s in parse_symbols(directory / "symbols.txt") if "name" in s}
+    symbols = parse_symbols(directory / "symbols.txt")
+    addresses = {s["name"]: s["addr"] for s in symbols if "name" in s}
+    imports = [(s["addr"], s["name"]) for s in symbols if s.get("sec") == ".text"
+               and s["size"] == 6 and "__imp_" + s["name"] in addresses]
     thunks = {}
     for name in addresses:
         if name.startswith("@ILT+"):
@@ -99,18 +102,12 @@ def layout(obj, directory, unit, deleting_destructor_slot):
             aligned = (limit + alignment - 1) & -alignment
             if aligned != end:
                 raise ValueError(f"{unit} {name} ends at {aligned:#x}, expected {end:#x}")
-            reserve = aligned - start - sec.size
             merge = name == ".rdata" and i > 0
             index = len(sections) if merge else len(sections) + 1
             offset = start - lo if merge else 0
             for sym in members:
                 storage = 2 if sym.storage == 2 else 3
                 definitions[symbol_name(sym)] = (offset + sym.value, index, sym.type, storage)
-            if reserve:
-                number, segment = (0, "text") if code else (2, "data") if name == ".data" else (1, "rdata")
-                label = f"gap_{number:02}_{start + len(data):08X}_{segment}"
-                definitions[label] = (offset + len(data), index, 0x20 if code else 0, 3)
-                data += (b"\xcc" if code else b"\0") * reserve
             relocations = []
             for r in sec.relocations:
                 sym = obj.symbols[r.symbol_index]
@@ -119,6 +116,21 @@ def layout(obj, directory, unit, deleting_destructor_slot):
                         raise ValueError("Expected FS:[0] for the exception chain")
                     continue
                 relocations.append((offset + r.offset, reference(sym), r.type))
+            # VC6 can use a function's incremental reserve for import thunks.
+            entries = [(a, n) for a, n in imports if start + sec.size <= a < end] if code else []
+            for addr, target in entries + [(end, None)]:
+                reserve = addr - start - len(data)
+                if reserve < 0:
+                    raise ValueError(f"Overlapping import thunk in {unit} at {addr:#x}")
+                if reserve:
+                    number, segment = (0, "text") if code else (2, "data") if name == ".data" else (1, "rdata")
+                    label = f"gap_{number:02}_{start + len(data):08X}_{segment}"
+                    definitions[label] = (offset + len(data), index, 0x20 if code else 0, 3)
+                    data += (b"\xcc" if code else b"\0") * reserve
+                if target:
+                    definitions[target] = (len(data), index, 0x20, 2)
+                    relocations.append((len(data) + 2, "__imp_" + target, 6))
+                    data += b"\xff\x25" + bytes(4)  # jmp dword ptr [__imp_...]
             if merge:
                 _, flags, previous, fixups = sections.pop()
                 if offset != len(previous):

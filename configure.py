@@ -2904,7 +2904,7 @@ config.libs = [
         "cflags": cflags_lhdialog,
         "progress_category": "sdk",
         "objects": [
-            Object(NonMatching, "Lionhead/LHDialogLib/version_1.0/LHCameraParamsDialog.cpp", pch=lhdialog_pch),
+            Object(Matching, "Lionhead/LHDialogLib/version_1.0/LHCameraParamsDialog.cpp", pch=lhdialog_pch, incremental_dtor_slot=315),
             Object(NonMatching, "Lionhead/LHDialogLib/version_1.0/LHDialogLib.cpp", pch=lhdialog_pch),
             Object(Matching, "Lionhead/LHDialogLib/version_1.0/LHEditDialog.cpp", pch=lhdialog_pch, incremental_dtor_slot=70),
             Object(Matching, "Lionhead/LHDialogLib/version_1.0/LHEditDialogSizable.cpp", pch=lhdialog_pch, incremental_dtor_slot=90),
