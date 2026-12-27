@@ -94,6 +94,8 @@ public:
 	CreatureBelief* GetObjectArgument() { return SubActions[CurrentSubAction].Belief; }
 	// BW1W120 inlined BW1M119 01249450
 	LHPoint* GetPositionArgument() { return &SubActions[CurrentSubAction].Point; }
+	// BW1W120 inlined BW1M119 inlined
+	void SetPositionArgument(uint32_t index, const LHPoint& point) { SubActions[index].Point = point; }
 	// BW1W120 inlined BW1M119 012992c0
 	uint32_t GetIntegerArgument() { return SubActions[CurrentSubAction].Integer; }
 	// BW1W120 inlined BW1M119 01299320

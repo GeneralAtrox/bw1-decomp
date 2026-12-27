@@ -1,12 +1,13 @@
 #include "ColourConstants.h"   /* For White */
 #include "GameTimeConstants.h" /* For SecondsPerYear */
 
-#include <Lionhead/LHMultiplayer/ver4.0/LHLobby.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHSocket.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHSession.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHSocketTCP.h>
 
+#include <Lionhead/LH3DLib/development/LH3DRender.h> /* For LH3DRender::CreateMaterial */
 #include "FrontEnd.h"
+#include <Lionhead/LHMultiplayer/ver4.0/LHLobby.h>
 
 #include <stdlib.h>                                  /* For _MAX_PATH */
 #include <Lionhead/LH3DLib/development/LH3DColor.h>  /* For struct LH3DColor */
@@ -23,7 +24,6 @@
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h> /* For struct LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DMath.h>     /* For angle_correct */
 #include <Lionhead/LH3DLib/development/LH3DObject.h>   /* For special_jc_x */
-#include <Lionhead/LH3DLib/development/LH3DRender.h>   /* For LH3DRender::CreateMaterial */
 #include <Lionhead/LH3DLib/development/LH3DTech.h>     /* For LH3DTech */
 #include <Lionhead/LH3DLib/development/LH3DText.h>     /* For GatheringText */
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>  /* For LH3DTexture::Create */

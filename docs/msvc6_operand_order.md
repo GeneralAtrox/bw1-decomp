@@ -80,6 +80,14 @@ Consequences seen in LH3DTech:
   (the first initialised local of `LHMatrix::TransformVector` takes the slot freed by the preceding
   inline), so reordering those initialisations changes callers and the out-of-line copy together.
 
+## Two calls compared with each other
+
+`A() == B()` on two calls that stay calls sorts the same way: a call's hash16 follows the number the
+front end gave the callee's declaration, so the callee declared later in the unit is called first, on
+either side of the `==`. The order of the two `#include`s that declare them therefore decides it:
+`GetInterfaceStatusLeashOn() == GGame::g_game->MyInterfaceStatus()` in `CreatureDirectControl.cpp`
+calls the leash first only with `Game.h` included before `Creature.h`.
+
 ## Logging it
 
 The hooks used for this note are not shipped as a tool. To reproduce, hook the comparator

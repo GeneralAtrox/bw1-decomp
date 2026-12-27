@@ -34,6 +34,10 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 inlined BW1M119 inlined
+	bool32_t IsCommanded() { return Commanded; }
+	// BW1W120 inlined BW1M119 inlined
+	void SetCommanded(bool32_t commanded) { Commanded = commanded; }
 	// BW1W120 004c7390 BW1M119 inlined
 	void AddObjectCommand(Object* object);
 	// BW1W120 004c7440 BW1M119 inlined
