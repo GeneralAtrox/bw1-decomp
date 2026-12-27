@@ -48,6 +48,10 @@ public:
 	WorkshopBuildingSite();
 	// BW1W120 inlined BW1M119 inlined
 	WorkshopBuildingSite(MultiMapFixed* building) : BuildingSite(building) {}
+#ifndef VERSION_BW1W100
+	// BW1W120 inlined BW1M119 null
+	WorkshopBuildingSite(PlannedMultiMapFixed* planned) : BuildingSite(planned) {}
+#endif
 };
 
 #endif /* BW1_DECOMP_WORKSHOP_BUILDING_SITE_INCLUDED_H */

@@ -23,6 +23,7 @@
 #include "WorkshopBuildingSite.h"
 #include <windows.h>
 
+#include <chlasm/HelpTextEnums.h>
 #include <chlasm/LHSample.h> /* For LH_SAMPLE_G_SCAFFOLDREADY_01, LH_SAMPLE_G_WORKSHOP */
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
@@ -37,47 +38,21 @@ Workshop::Workshop() : Abode()
 	NeedsVisuals = NULL;
 }
 
-LH3DObject::ObjectType Workshop::Get3DType()
-{
-	return LH3DObject::MORPHABLE;
-}
-
-bool32_t Workshop::IsWorkshop()
-{
-	return true;
-}
-
-bool32_t Workshop::IsWorkshop(Creature* creature)
-{
-	return true;
-}
-
-bool32_t Workshop::CanActAsAContainer(Creature* creature)
-{
-	return false;
-}
-
-bool32_t Workshop::IsStoragePit(Creature* creature)
-{
-	return false;
-}
-
-uint32_t Workshop::GetSaveType()
-{
-	return GAME_THING_TYPE_WORKSHOP;
-}
-
-char* Workshop::GetDebugText()
-{
-	return "WorkShop:";
-}
-
 Workshop::Workshop(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale, float food,
                    int wood)
 	: Abode(coords, info, town, y_angle, scale, food, wood)
 {
 	SetToZero();
 	NeedsVisuals = NULL;
+}
+
+Workshop::~Workshop()
+{
+	if (ScaffoldPreview != NULL)
+	{
+		ScaffoldPreview->Release();
+		ScaffoldPreview = NULL;
+	}
 }
 
 void Workshop::CallVirtualFunctionsForCreation(const MapCoords& coords)
@@ -192,6 +167,14 @@ MapCoords Workshop::GetResourcePosAndYAngle(RESOURCE_TYPE type, unsigned long in
 	return Pos;
 }
 
+#ifndef VERSION_BW1W100
+MapCoords Workshop::GetResourcePos(RESOURCE_TYPE type, unsigned long index)
+{
+	float yAngle = 0.0f;
+	return GetResourcePosAndYAngle(type, index, &yAngle);
+}
+#endif
+
 void Workshop::RemovePotFromStructure(PotStructure* pot)
 {
 	if (WoodPile == pot)
@@ -202,6 +185,10 @@ void Workshop::RemovePotFromStructure(PotStructure* pot)
 	}
 	MultiMapFixed::RemovePotFromStructure(pot);
 }
+
+#ifndef VERSION_BW1W100
+void Workshop::fn_007797A0(int) {}
+#endif
 
 void Workshop::MakeFunctional()
 {
@@ -297,9 +284,46 @@ GScaffoldInfo* Workshop::GetProduceInfo()
 	return GScaffoldInfo::GetInfo();
 }
 
+MapCoords Workshop::GetScaffoldCreatePos(unsigned long position, float& x_angle, float& y_angle, float& z_angle)
+{
+	unsigned long index;
+	switch (position)
+	{
+	case 0:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST;
+		break;
+	case 1:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST + 1;
+		break;
+	case 2:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST + 2;
+		break;
+	}
+	MapCoords pos;
+	Game3dObject->GetSpecialPos(index, pos, y_angle, x_angle, z_angle);
+	pos.SetAltitude(0.0f);
+	return pos;
+}
+
 int Workshop::GetSpaceInStore()
 {
 	return ARRAY_SIZE(ScaffoldSlots) - (ProductionTimeLeft != 0) - GetScaffoldCount();
+}
+
+uint32_t Workshop::GetWoodNeedToProduce()
+{
+	int space = GetSpaceInStore();
+	if (space > 0)
+	{
+		uint32_t wood = GetResource(RESOURCE_TYPE_WOOD);
+		uint32_t cost = GetProduceInfo()->WoodValue * space;
+#ifdef VERSION_BW1WCI
+		return max((int)(cost - wood), 0);
+#else
+		return max(cost - wood, 0);
+#endif
+	}
+	return 0;
 }
 
 float Workshop::GetDesireToBeSupplied()
@@ -314,6 +338,13 @@ float Workshop::GetDesireToBeSupplied()
 		result = 0.0f;
 	}
 	return result;
+}
+
+float Workshop::GetVisualWoodDesire()
+{
+	float wood = (float)GetResource(RESOURCE_TYPE_WOOD);
+	float needed = (float)GetProduceInfo()->WoodValue;
+	return 1.0f - min((wood + WORKSHOP_DESIRE_EPSILON) / (needed + WORKSHOP_DESIRE_EPSILON), 1.0f);
 }
 
 void Workshop::AddScaffold(Scaffold* scaffold)
@@ -337,6 +368,36 @@ void Workshop::RemoveScaffold(Scaffold* scaffold)
 		}
 	}
 }
+
+#ifndef VERSION_BW1W100
+void Workshop::FreeScaffoldSlot(unsigned long index)
+{
+	if (index < ARRAY_SIZE(ScaffoldSlots))
+		ScaffoldSlots[index] = WORKSHOP_SCAFFOLD_SLOT_EMPTY;
+}
+
+Scaffold* Workshop::GetNearestScaffold(Object* object)
+{
+	Scaffold* nearest = NULL;
+	float     bestDistance = WORKSHOP_MAX_SCAFFOLD_DISTANCE;
+	for (LHLinkedNode<Scaffold*>* node = Scaffolds.GetStart(); node != NULL; node = node->next.Get())
+	{
+		Scaffold* scaffold = dynamic_cast<Scaffold*>(node->payload);
+		float     distance = GUtils::GetDistanceInMetres(object->Pos, scaffold->Pos);
+		if (distance < bestDistance)
+		{
+			bestDistance = distance;
+			nearest = scaffold;
+		}
+	}
+	return nearest;
+}
+
+bool32_t Workshop::IsScaffoldInWorkshop(Scaffold* scaffold)
+{
+	return Scaffolds.IsThisInList(scaffold);
+}
+#endif
 
 uint32_t Workshop::AddResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool poisoned,
                                const MapCoords* coords, int from_other_player)
@@ -382,6 +443,36 @@ bool32_t Workshop::DeleteObjectAndTakeResource(Object* object, GInterfaceStatus*
 	return true;
 }
 
+bool32_t Workshop::Save(GameOSFile& file)
+{
+	if (Abode::Save(file))
+	{
+		file.WritePtr(WoodPile);
+		file.WritePtr(NeedsVisuals);
+		file.WriteIt(ProductionTimeLeft);
+		file.WriteIt(ScaffoldCount);
+		file.WriteArray(ScaffoldSlots, ARRAY_SIZE(ScaffoldSlots));
+		file.WriteSafe(Scaffolds);
+		return true;
+	}
+	return false;
+}
+
+bool32_t Workshop::Load(GameOSFile& file)
+{
+	if (Abode::Load(file))
+	{
+		file.ReadPtr((GameThing**)&WoodPile);
+		file.ReadPtr((GameThing**)&NeedsVisuals);
+		file.ReadIt(ProductionTimeLeft);
+		file.ReadIt(ScaffoldCount);
+		file.ReadArray(ScaffoldSlots);
+		file.ReadSafe(Scaffolds);
+		return true;
+	}
+	return false;
+}
+
 void Workshop::ResolveLoad()
 {
 	Object::ResolveLoad();
@@ -414,6 +505,17 @@ bool32_t Workshop::IsPosWithinScaffoldAreas(MapCoords& pos)
 	return result;
 }
 
+bool32_t Workshop::IsCloseToEP(unsigned long index, MapCoords& pos, float dist)
+{
+	MapCoords ep;
+	Game3dObject->GetSpecialPos(index, ep);
+	if (GUtils::GetDistanceInMetres(pos, ep) < dist)
+	{
+		return true;
+	}
+	return false;
+}
+
 bool32_t Workshop::CheckSnapToPoint(Scaffold* scaffold)
 {
 	bool32_t close = IsCloseToEP(WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST, scaffold->Pos, 2.0f);
@@ -438,6 +540,37 @@ bool32_t Workshop::CheckSnapToPoint(Scaffold* scaffold)
 	return false;
 }
 
+void Workshop::SnapToEP(Scaffold* scaffold)
+{
+	unsigned long index;
+	switch (scaffold->GetWorkshopPosition())
+	{
+	case 0:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST;
+		break;
+	case 1:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST + 1;
+		break;
+	case 2:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST + 2;
+		break;
+	default:
+		index = WORKSHOP_SPECIAL_POS_SCAFFOLD_EP_FIRST + 2;
+		break;
+	}
+	MapCoords pos;
+	float     yAngle = 0.0f;
+	float     xAngle = 0.0f;
+	float     zAngle = 0.0f;
+	Game3dObject->GetSpecialPos(index, pos, yAngle, xAngle, zAngle);
+	pos.SetAltitude(0.0f);
+	scaffold->RemoveMapObject();
+	scaffold->SetPos(pos);
+	scaffold->SetXYZAngles(xAngle, yAngle, zAngle);
+	scaffold->InsertMapObject();
+	ScaffoldSlots[scaffold->GetWorkshopPosition()] = WORKSHOP_SCAFFOLD_SLOT_OCCUPIED;
+}
+
 void Workshop::ScaffoldMoved(Scaffold* scaffold)
 {
 	ScaffoldSlots[scaffold->GetWorkshopPosition()] = WORKSHOP_SCAFFOLD_SLOT_MOVED;
@@ -458,7 +591,36 @@ bool32_t Workshop::IsResourceStore(RESOURCE_TYPE type)
 	return type == RESOURCE_TYPE_WOOD || type == RESOURCE_TYPE_ANY;
 }
 
+bool32_t Workshop::DoCreatureMimicAfterAddingResource(RESOURCE_TYPE type, GInterfaceStatus& status)
+{
+	if (!MultiMapFixed::DoCreatureMimicAfterAddingResource(type, status))
+	{
+		if (type == RESOURCE_TYPE_WOOD)
+		{
+			status.GetPlayer()->ConsiderMakingCreatureMimicPlayer(&status, DETECTED_PLAYER_ACTION_PUT_WOOD_IN_WORKSHOP,
+			                                                      this, MAGIC_TYPE_NONE);
+			return true;
+		}
+		return false;
+	}
+	return true;
+}
+
 BuildingSite* Workshop::CreateBuildingSite()
 {
 	return NEW(687) WorkshopBuildingSite(this);
 }
+
+#ifndef VERSION_BW1W100
+BuildingSite* PlannedWorkshop::CreateBuildingSite()
+{
+	return NEW(693) WorkshopBuildingSite(this);
+}
+#endif
+
+#ifdef VERSION_BW1WCI
+uint32_t Workshop::GetOverwriteTapToolTip()
+{
+	return HELP_TEXT_TOOLTIP_146;
+}
+#endif

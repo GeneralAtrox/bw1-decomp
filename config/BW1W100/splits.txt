@@ -3330,7 +3330,10 @@ Black/Workshop.cpp:
 	.rdata      start:0x008D2BE4 end:0x008D351C
 	.rdata$r    start:0x008ED218 end:0x008ED294
 	.CRT$XCU    start:0x008F72BC end:0x008F72C0 align:4
-	.data       start:0x00B478F0 end:0x00B47918
+	.data       start:0x00B478F0 end:0x00B478FA align:4
+	.data       start:0x00B478FA end:0x00B478FC skip
+	.data       start:0x00B478FC end:0x00B47916 align:4
+	.data       start:0x00B47916 end:0x00B47918 skip
 	.bss        start:0x00CEC624 end:0x00CEC628
 
 Black/Worship.cpp:

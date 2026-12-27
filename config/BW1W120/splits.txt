@@ -3533,12 +3533,19 @@ Black/Wonder.cpp:
 	.bss        start:0x00DCBC90 end:0x00DCBC94
 
 Black/Workshop.cpp:
-	.text       start:0x00779210 end:0x0077A7B0
+	.text       start:0x00779210 end:0x0077A780
 	.rdata      start:0x0099BB14 end:0x0099C44C
 	.rdata$r    start:0x009BA240 end:0x009BA2BC
-	.CRT$XCU    start:0x009C7AD8 end:0x009C7AE4 align:4
-	.data       start:0x00C24CBC end:0x00C24CE8
+	.CRT$XCU    start:0x009C7AD8 end:0x009C7AE0 align:4
+	.data       start:0x00C24CBC end:0x00C24CC6 align:4
+	.data       start:0x00C24CC6 end:0x00C24CC8 skip
+	.data       start:0x00C24CC8 end:0x00C24CE5 align:4
+	.data       start:0x00C24CE5 end:0x00C24CE8 skip
 	.bss        start:0x00DCBC94 end:0x00DCBC98
+
+Black/WorkshopBuildingSite.cpp:
+	.text       start:0x0077A780 end:0x0077A7B0
+	.CRT$XCU    start:0x009C7AE0 end:0x009C7AE4 align:4
 
 Black/Worship.cpp:
 	.text       start:0x0077A7B0 end:0x0077EB40

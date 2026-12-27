@@ -8,7 +8,14 @@
 #include <Lionhead/LH3DLib/development/LH3DObject.h> /* For enum LH3DObject__ObjectType */
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h>      /* For LHLinkedList */
 
-#include "Abode.h" /* For struct Abode */
+#include "Abode.h"
+#include "DrawingObject.h"
+#ifndef VERSION_BW1W100
+#include "PlannedAbode.h"
+#endif
+
+#define WORKSHOP_DESIRE_EPSILON        0.0001f
+#define WORKSHOP_MAX_SCAFFOLD_DISTANCE 999999.0f
 
 // Forward Declares
 
@@ -43,7 +50,7 @@ enum WORKSHOP_SPECIAL_POS
 	WORKSHOP_SPECIAL_POS_CENTRE = 10,
 };
 
-class Workshop : public Abode
+class Workshop : public Abode, private DrawingObject
 {
 public:
 	uint32_t                ProductionTimeLeft;
@@ -57,6 +64,20 @@ public:
 
 	// Override methods
 
+	// BW1W120 007792b0 BW1M119 0116cb00
+	virtual LH3DObject::ObjectType Get3DType() { return LH3DObject::MORPHABLE; }
+	// BW1W120 007792c0 BW1M119 0116cb80
+	virtual bool32_t IsWorkshop() { return true; }
+	// BW1W120 007792d0 BW1M119 0116cb40
+	virtual bool32_t IsWorkshop(Creature* creature) { return true; }
+	// BW1W120 007792e0 BW1M119 0116cbc0
+	virtual bool32_t CanActAsAContainer(Creature* creature) { return false; }
+	// BW1W120 007792f0 BW1M119 0116cc10
+	virtual bool32_t IsStoragePit(Creature* creature) { return false; }
+	// BW1W120 00779300 BW1M119 0116cc50
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_WORKSHOP; }
+	// BW1W120 00779310 BW1M119 0116cc90
+	virtual char* GetDebugText() { return "WorkShop:"; }
 	// BW1W120 007793b0 BW1M119 0116c830
 	virtual ~Workshop();
 	// BW1W120 00779480 BW1M119 0116c610
@@ -66,28 +87,20 @@ public:
 	                             const MapCoords* coords, int from_other_player);
 	// BW1W120 00779ec0 BW1M119 0116b100
 	virtual uint32_t RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool* poisoned);
-	// BW1W120 00779310 BW1M119 0116cc90
-	virtual char* GetDebugText();
 	// BW1W120 0077a630 BW1M119 0116a1c0
 	virtual uint32_t GetShowNeedsPos(uint32_t need, MapCoords* pos);
 	// BW1W120 0077a130 BW1M119 0116a880
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 00779f40 BW1M119 0116ad10
 	virtual bool32_t Save(GameOSFile& file);
-	// BW1W120 00779300 BW1M119 0116cc50
-	virtual uint32_t GetSaveType();
 	// BW1W120 0077a330 BW1M119 0116a830
 	virtual void ResolveLoad();
-	// BW1W120 007792e0 BW1M119 0116cbc0
-	virtual bool32_t CanActAsAContainer(Creature* creature);
-	// BW1W120 007792f0 BW1M119 0116cc10
-	virtual bool32_t IsStoragePit(Creature* creature);
-	// BW1W120 007792c0 BW1M119 0116cb80
-	virtual bool32_t IsWorkshop();
-	// BW1W120 007792d0 BW1M119 0116cb40
-	virtual bool32_t IsWorkshop(Creature* creature);
 	// BW1W120 0077a6d0 BW1M119 01169f70
 	virtual BuildingSite* CreateBuildingSite();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00792e40 BW1MCI119 0117f230
+	virtual uint32_t GetOverwriteTapToolTip();
+#endif
 	// BW1W120 0077a610 BW1M119 0116a230
 	virtual void ScaffoldMoved(Scaffold* scaffold);
 	// BW1W120 007797f0 BW1M119 0116bd90
@@ -98,8 +111,6 @@ public:
 	virtual uint32_t GetDiscipleStateIfInteractedWith(GInterfaceStatus* status, Villager* villager);
 	// BW1W120 007793e0 BW1M119 0116c700
 	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
-	// BW1W120 007792b0 BW1M119 0116cb00
-	virtual LH3DObject::ObjectType Get3DType();
 	// BW1W120 0077a650 BW1M119 0116a130
 	virtual bool32_t IsResourceStore(RESOURCE_TYPE type);
 	// BW1W120 00779f20 BW1M119 0116b080
@@ -149,6 +160,12 @@ public:
 	void DeleteDependancys();
 	// BW1W120 00779630 BW1M119 0116c1d0
 	void CreatePileWood();
+#ifndef VERSION_BW1W100
+	// BW1W120 00779720 BW1M119 null
+	MapCoords GetResourcePos(RESOURCE_TYPE type, unsigned long index);
+	// BW1W120 007797a0 BW1M119 null
+	void fn_007797A0(int);
+#endif
 	// BW1W120 00779750 BW1M119 0116bfa0
 	void RemovePotFromStructure(PotStructure* pot);
 	// BW1W120 007797b0 BW1M119 0116bee0
@@ -161,6 +178,14 @@ public:
 	GScaffoldInfo* GetProduceInfo();
 	// BW1W120 00779c10 BW1M119 0116b560
 	void AddScaffold(Scaffold* scaffold);
+#ifndef VERSION_BW1W100
+	// BW1W120 00779d30 BW1M119 null
+	void FreeScaffoldSlot(unsigned long index);
+	// BW1W120 00779d50 BW1M119 null
+	Scaffold* GetNearestScaffold(Object* object);
+	// BW1W120 00779dd0 BW1M119 null
+	bool32_t IsScaffoldInWorkshop(Scaffold* scaffold);
+#endif
 	// BW1W120 00779c60 BW1M119 0116b3b0
 	void RemoveScaffold(Scaffold* scaffold);
 	// BW1W120 0077a420 BW1M119 0116a530
@@ -168,5 +193,14 @@ public:
 	// BW1W120 0077a530 BW1M119 0116a280
 	void SnapToEP(Scaffold* scaffold);
 };
+
+#ifndef VERSION_BW1W100
+class PlannedWorkshop : public PlannedAbode
+{
+public:
+	// BW1W120 0077a710 BW1M119 null
+	virtual BuildingSite* CreateBuildingSite();
+};
+#endif
 
 #endif /* BW1_DECOMP_WORKSHOP_INCLUDED_H */

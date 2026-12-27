@@ -4174,7 +4174,7 @@ common_symbols:
   - '?Pram@?$LHScriptX@D@@2U?$LHScriptPramX@D@@A'
   - '_g_sortserverlist'
 add_references:
-  - unit: 'Black/Workshop.cpp'
+  - unit: 'Black/WorshipTotem.cpp'
     symbol: 'lbl_0102DA60'
 # link.exe keeps the COMMON of a library member loaded on a later pass (libcmt's longjmp.obj: __setjmpexused) with its
 # library's, after libcpmt's two; lld lays it ahead of every library's. Declared in the image's order by an object the
