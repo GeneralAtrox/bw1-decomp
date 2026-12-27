@@ -434,7 +434,7 @@ bool32_t UR_Plasma::SubCollectionData::Load(GameOSFile& file)
 	{
 		file.ReadSafe(Spline);
 		LoadIt(file, Index);
-		LoadIt(file, Active);
+		LoadIt(file, NumBeams);
 		return true;
 	}
 	return false;
@@ -444,13 +444,13 @@ bool32_t UR_Plasma::AtomData::Load(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Load(file))
 	{
-		LoadIt(file, field_0x20);
-		LoadIt(file, field_0x2c);
-		LoadIt(file, field_0x38);
-		LoadIt(file, field_0x44);
-		LoadIt(file, field_0x50);
-		LoadIt(file, field_0x54);
-		LoadIt(file, field_0x58);
+		LoadIt(file, Start);
+		LoadIt(file, End);
+		LoadIt(file, StartNormal);
+		LoadIt(file, EndNormal);
+		LoadIt(file, Width);
+		LoadIt(file, Speed);
+		LoadIt(file, Alpha);
 		return true;
 	}
 	return false;

@@ -102,9 +102,9 @@ template <class E, class T> inline void t_splint(const GJArray<E>& elements, lon
 	}
 	float a = (elements.Entry(high).T - t) / h;
 	float b = (t - elements.Entry(low).T) / h;
-	*value = a * elements.Entry(low).Value + b * elements.Entry(high).Value +
-	         ((a * a * a - a) * elements.Entry(low).SecondDerivative +
-	          (b * b * b - b) * elements.Entry(high).SecondDerivative) *
+	*value = elements.Entry(low).Value * a + elements.Entry(high).Value * b +
+	         (elements.Entry(low).SecondDerivative * (a * a * a - a) +
+	          elements.Entry(high).SecondDerivative * (b * b * b - b)) *
 	             (h * h * (1.0f / 6.0f));
 }
 
@@ -123,7 +123,7 @@ public:
 	// BW1W120 inlined BW1M119 013c1c50
 	void SetSize(long size);
 	// BW1W120 inlined BW1M119 013c1dc0
-	void SetSP(long index, float t, float value);
+	void SetSP(long index, float t, T value);
 	// BW1W120 inlined BW1M119 013c1cb0
 	void Comp();
 	// BW1W120 inlined BW1M119 01342ad0
@@ -147,7 +147,7 @@ template <class T> inline void KPSplineInterpolator<T>::SetSize(long size)
 	Elements.SetSize(size);
 }
 
-template <class T> inline void KPSplineInterpolator<T>::SetSP(long index, float t, float value)
+template <class T> inline void KPSplineInterpolator<T>::SetSP(long index, float t, T value)
 {
 	Elements.Entry(index).T = t;
 	Elements.Entry(index).Value = value;

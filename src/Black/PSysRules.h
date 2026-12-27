@@ -4284,18 +4284,18 @@ public:
 	// BW1W120 00675d00 BW1M119 013f08b0
 	void ModifiySubCollection(AtomCollection* collection, AtomData* data) const;
 
-	long     MaxJointsPerFork;
-	uint32_t field_0x30;
-	long     NumSplinePoints;
-	long     NumBeams;
-	long     BeamGroup;
-	float    WiggleFreq;
-	float    WiggleSpeed;
-	float    SpeedV;
-	float    MinHeight;
-	float    RandomFrac;
-	float    ForkScaleMin;
-	float    ForkScaleMax;
+	long  MaxJointsPerFork;
+	long  ForkGroup;
+	long  NumSplinePoints;
+	long  NumBeams;
+	long  BeamGroup;
+	float WiggleFreq;
+	float WiggleSpeed;
+	float SpeedV;
+	float MinHeight;
+	float RandomFrac;
+	float ForkScaleMin;
+	float ForkScaleMax;
 };
 static_assert(sizeof(UR_SimpleBeam::AtomData) == 0x40, "Data type is of wrong size");
 static_assert(sizeof(UR_SimpleBeam::SubCollectionData) == 0x34, "Data type is of wrong size");
@@ -4459,12 +4459,13 @@ public:
 	public:
 		KPSplineInterpolator<LHPoint> Spline;
 		long                          Index;
-		bool32_t                      Active;
+		long                          NumBeams;
 
 		// BW1W120 0055f2f0 BW1M119 inlined
-		SubCollectionData(const AtomCollectionModifier* modifier) : BaseCollectionModifierData(modifier), Index(0)
+		SubCollectionData(const AtomCollectionModifier* modifier) : BaseCollectionModifierData(modifier)
 		{
-			Active = true;
+			Index = 0;
+			NumBeams = 1;
 		}
 
 		// BW1W120 0055f330 BW1M119 0142b640
@@ -4482,13 +4483,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint  field_0x20;
-		LHPoint  field_0x2c;
-		LHPoint  field_0x38;
-		LHPoint  field_0x44;
-		uint32_t field_0x50;
-		uint32_t field_0x54;
-		uint8_t  field_0x58;
+		LHPoint Start;
+		LHPoint End;
+		LHPoint StartNormal;
+		LHPoint EndNormal;
+		float   Width;
+		float   Speed;
+		uint8_t Alpha;
 
 		// BW1W120 0055f350 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -4515,7 +4516,7 @@ public:
 	float            RandomTangents;
 	long             JointsPerArc;
 	ParticleCreator* ChainCreator;
-	uint32_t         field_0x3c;
+	long             ForkGroup;
 	long             NumSplinePoints;
 	long             NumBeams;
 	long             BeamGroup;
