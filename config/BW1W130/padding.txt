@@ -6524,6 +6524,16 @@
 0x0076C2F4 jmp_run 0x0076C268  # VillagerReaction
 0x0076C315 jmp_run 0x0076C2F4  # VillagerReaction
 0x0076C388 padding_bytes e89e3b0000c20800  # VillagerReaction
+0x0076C3E3 padding_bytes 0800909090a08016dd00c20800  # VillagerReactionToCreature
+0x0076C40B call_rel32 0x004034F9  # VillagerReactionToCreature
+0x0076C978 padding_bytes afe300e98bfaffff  # VillagerReactionToCreature
+0x0076CB91 padding_bytes 9c0900005eb801000000e9d8fdffff  # VillagerReactionToCreature
+0x0076CBD8 padding_bytes 000000e9b1ffffff  # VillagerReactionToCreature
+0x0076CD43 padding_bytes ff909c090000b8010000005ec3  # VillagerReactionToCreature
+0x0076D074 padding_bytes 0000b801000000e9c3fcffff  # VillagerReactionToCreature
+0x0076D1C5 padding_bytes 5e5d33c05b83c42cc20c00  # VillagerReactionToCreature
+0x0076D2E3 padding_bytes ffffff5f5e5d5b83c47cc20400  # VillagerReactionToCreature
+0x0076D356 padding_bytes ceff909c09e983ffffff  # VillagerReactionToCreature
 0x0076D3EA padding_bytes b801000000c3  # VillagerScript
 0x0076D40B call_rel32 0x004034F9  # VillagerScript
 0x0076D455 padding_bytes c70500b0e300e9abffffff  # VillagerScript

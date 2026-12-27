@@ -221,10 +221,8 @@ public:
 	uint8_t              FoodSpeedUp;
 	uint8_t              CarriedObjectType;
 	uint8_t              DiscipleType;
-	uint8_t              field_0xf3;
 	int16_t              ResourceHeld[RESOURCE_TYPE_LAST];
 	int16_t              is_pregnant;
-	int16_t              field_0xfa;
 	BuildingSite*        building_site;
 	Villager*            mother;
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
@@ -1845,8 +1843,9 @@ public:
 	JustWholeMapXZ* GetLookingAtPos();
 	// BW1W120 inlined BW1M119 015a2100
 	JustWholeMapXZ* GetDiscipleWaitingPos();
+	// Inliner IL size: 23
 	// BW1W120 inlined BW1M119 01599c40
-	float GetRequiredDistanceFromObjectToLookAt();
+	float GetRequiredDistanceFromObjectToLookAt() { return InspectDistance; }
 	// BW1W120 inlined BW1M119 0157f8a0
 	LHPTR<Object> GetToField();
 	// BW1W120 inlined BW1M119 01598da0

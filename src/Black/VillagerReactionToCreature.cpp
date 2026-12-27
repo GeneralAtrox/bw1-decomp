@@ -43,7 +43,11 @@
 #define VILLAGER_NEVER_SEEN_CREATURE_PRIORITY_SCALE 1.5f
 #define VILLAGER_FEARED_CREATURE_PRIORITY_SCALE     2.0f
 
+// BW1W120 0099a9f4 BW1M119 null
 const float HalfMetre = 0.5f;
+
+// BW1W120 00db9e38 BW1M119 null
+static uint32_t UnusedStatic;
 
 void Villager::SetupReactToCreature(GameThingWithPos* thing, Reaction* reaction)
 {
@@ -79,7 +83,11 @@ uint8_t Villager::ReactToCreaturePriority(Reaction* reaction, Reaction* current_
 		return 0;
 	}
 	Creature* creature = dynamic_cast<Creature*>(reaction->GetInitiatingObject());
-	if (creature == NULL || creature->IgnoredByVillagers != false || creature->Invisible != false)
+	if (creature == NULL)
+	{
+		return 0;
+	}
+	if (creature->IgnoredByVillagers || creature->Invisible)
 	{
 		return 0;
 	}
@@ -88,42 +96,48 @@ uint8_t Villager::ReactToCreaturePriority(Reaction* reaction, Reaction* current_
 	{
 		return 0;
 	}
-	Town* town = GetTown();
+	Town*    town = GetTown();
+	uint32_t attitude;
 	if (town != NULL)
 	{
-		switch (town->GetTownAttitudeToCreature(creature))
-		{
-		case TOWN_ATTITUDE_TO_CREATURE_NEVER_SEEN:
-			return GInfoArrays::ReactionInfos[REACTION_REACT_TO_CREATURE].priority *
-			       VILLAGER_NEVER_SEEN_CREATURE_PRIORITY_SCALE;
-		case TOWN_ATTITUDE_TO_CREATURE_CURIOUS:
-			return GInfoArrays::ReactionInfos[REACTION_REACT_TO_CREATURE].priority;
-		case TOWN_ATTITUDE_TO_CREATURE_FEAR:
-			return GInfoArrays::ReactionInfos[REACTION_FLEE_FROM_OBJECT].priority *
-			       VILLAGER_FEARED_CREATURE_PRIORITY_SCALE;
-		case TOWN_ATTITUDE_TO_CREATURE_RESPECT:
-			if (town->GetPlayer() == creature->GetPlayer())
-			{
-				if (IsDisciple())
-				{
-					break;
-				}
-				VILLAGER_STATES state = (VILLAGER_STATES)GetFinalState();
-				int             desireType = GVillagerStateTableInfo::Infos[state].TownDesireType;
-				if (desireType >= TOWN_DESIRE_INFO_FIRST && desireType < TOWN_DESIRE_INFO_LAST &&
-				    (town->desire.RawDesire[desireType] + town->desire.DesireBoost[desireType] +
-				     town->desire.DesireCheat[desireType]) *
-				            GVillagerStateTableInfo::Infos[state].TownDesireAmount >
-				        0.0f)
-				{
-					break;
-				}
-			}
-			return GInfoArrays::ReactionInfos[REACTION_FOLLOW_OBJECT].priority;
-		}
-		return 0;
+		attitude = town->GetTownAttitudeToCreature(creature);
 	}
-	return GInfoArrays::ReactionInfos[REACTION_REACT_TO_CREATURE].priority;
+	else
+	{
+		return GInfoArrays::ReactionInfos[REACTION_REACT_TO_CREATURE].priority;
+	}
+	switch (attitude)
+	{
+	case TOWN_ATTITUDE_TO_CREATURE_NONE:
+		return 0;
+	case TOWN_ATTITUDE_TO_CREATURE_NEVER_SEEN:
+		return GInfoArrays::ReactionInfos[REACTION_REACT_TO_CREATURE].priority *
+		       VILLAGER_NEVER_SEEN_CREATURE_PRIORITY_SCALE;
+	case TOWN_ATTITUDE_TO_CREATURE_CURIOUS:
+		return GInfoArrays::ReactionInfos[REACTION_REACT_TO_CREATURE].priority;
+	case TOWN_ATTITUDE_TO_CREATURE_FEAR:
+		return GInfoArrays::ReactionInfos[REACTION_FLEE_FROM_OBJECT].priority * VILLAGER_FEARED_CREATURE_PRIORITY_SCALE;
+	case TOWN_ATTITUDE_TO_CREATURE_RESPECT:
+		if (town->GetPlayer() == creature->GetPlayer())
+		{
+			if (IsDisciple())
+			{
+				return 0;
+			}
+			VILLAGER_STATES state = (VILLAGER_STATES)GetFinalState();
+			int             desireType = GVillagerStateTableInfo::Infos[state].TownDesireType;
+			if (desireType >= TOWN_DESIRE_INFO_FIRST && desireType < TOWN_DESIRE_INFO_LAST &&
+			    (town->desire.RawDesire[desireType] + town->desire.DesireBoost[desireType] +
+			     town->desire.DesireCheat[desireType]) *
+			            GVillagerStateTableInfo::Infos[state].TownDesireAmount >
+			        0.0f)
+			{
+				return 0;
+			}
+		}
+		return GInfoArrays::ReactionInfos[REACTION_FOLLOW_OBJECT].priority;
+	}
+	return 0;
 }
 
 bool32_t Villager::InspectCreatureReaction()
@@ -148,7 +162,7 @@ bool32_t Villager::PerformInspectCreatureReaction()
 	if (ReactionObject.Get() != NULL && ReactionObject->IsAvailable())
 	{
 		InspectTurnsUntilApproach--;
-		if (InspectDistance < VILLAGER_INSPECT_CREATURE_MIN_DISTANCE)
+		if (GetRequiredDistanceFromObjectToLookAt() < VILLAGER_INSPECT_CREATURE_MIN_DISTANCE)
 		{
 			if (InspectTurnsUntilApproach == 0)
 			{
@@ -159,8 +173,6 @@ bool32_t Villager::PerformInspectCreatureReaction()
 		else if (InspectTurnsUntilApproach == 0)
 		{
 			SetTopState(VILLAGER_STATE_APPROACH_CREATURE_REACTION);
-			UpdateAttitudeToCreature();
-			return true;
 		}
 		else
 		{
@@ -180,22 +192,26 @@ bool32_t Villager::ApproachCreatureReaction()
 		float distance = GUtils::GetDistanceInMetres(&Pos, &ReactionObject->Pos);
 		if (distance - InspectDistance > VILLAGER_INSPECT_CREATURE_MIN_DISTANCE)
 		{
-			long      angle = GUtils::GetAngleFromXZ(Pos, ReactionObject->Pos);
-			long      dx = GUtils::GetXByAngleHugeDistance(angle, GUtils::MetersToWholeX(distance - InspectDistance));
-			long      dz = GUtils::GetZByAngleHugeDistance(angle, GUtils::MetersToWholeZ(distance - InspectDistance));
+			long angle = GUtils::GetAngleFromXZ(Pos, ReactionObject->Pos);
+			long dx = GUtils::GetXByAngleHugeDistance(
+				angle, GUtils::MetersToWholeX(distance - GetRequiredDistanceFromObjectToLookAt()));
+			long dz = GUtils::GetZByAngleHugeDistance(
+				angle, GUtils::MetersToWholeZ(distance - GetRequiredDistanceFromObjectToLookAt()));
 			MapCoords destination = Pos;
 			destination.AddToWholeX(dx);
 			destination.AddToWholeZ(dz);
 			SetupMoveToCreatureReaction(destination, VILLAGER_STATE_APPROACH_CREATURE_REACTION);
-			UpdateAttitudeToCreature();
-			return true;
 		}
-		uint32_t minTurns = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_INSPECT_CREATURE_MIN_SECONDS);
-		uint32_t extraTurns = GAME_RAND(
-			231, GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_REINSPECT_CREATURE_RAND_SECONDS));
-		InspectTurnsUntilApproach = minTurns + extraTurns;
-		InspectDistance -= VILLAGER_INSPECT_CREATURE_DISTANCE_STEP;
-		SetTopState(VILLAGER_STATE_PERFORM_INSPECT_CREATURE_REACTION);
+		else
+		{
+			uint32_t minTurns =
+				GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_INSPECT_CREATURE_MIN_SECONDS);
+			uint32_t extraTurns = GAME_RAND(
+				231, GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_REINSPECT_CREATURE_RAND_SECONDS));
+			InspectTurnsUntilApproach = minTurns + extraTurns;
+			InspectDistance = GetRequiredDistanceFromObjectToLookAt() - VILLAGER_INSPECT_CREATURE_DISTANCE_STEP;
+			SetTopState(VILLAGER_STATE_PERFORM_INSPECT_CREATURE_REACTION);
+		}
 		UpdateAttitudeToCreature();
 		return true;
 	}
@@ -278,10 +294,14 @@ bool32_t Villager::FleeingFromCreatureReaction()
 	if (ReactionObject.Get() != NULL && ReactionObject->IsAvailable())
 	{
 		float fleeDistance = GetReaction()->GetInfo()->MaxReactionDistance * VILLAGER_FLEE_CREATURE_DISTANCE_SCALE;
-		if (GUtils::GetDistanceInMetres(&Pos, &ReactionObject->Pos) <= fleeDistance * VILLAGER_FLEE_CREATURE_STOP_SCALE)
+		if (GUtils::GetDistanceInMetres(&Pos, &ReactionObject->Pos) > fleeDistance * VILLAGER_FLEE_CREATURE_STOP_SCALE)
+		{
+			StopReactingAndSetState();
+			return true;
+		}
+		else
 		{
 			MapCoords destination;
-			destination.Clear();
 			GetFleeingPositionFromStationaryObject(&destination, ReactionObject.Get(), fleeDistance);
 			if (destination.InBounds() != false)
 			{
@@ -312,7 +332,7 @@ bool32_t Villager::MoveTowardsCreatureReaction()
 {
 	if (ReactionObject.Get() != NULL && ReactionObject->IsAvailable())
 	{
-		if (MoveTo() == 10)
+		if (MoveTo() == MOVE_TO_STATES_REACHED_DESTINATION)
 		{
 			if (GUtils::GetDistanceInMetres(Pos, *GetDestPos()) <= HalfMetre)
 			{
@@ -384,22 +404,23 @@ void Villager::CalculateNearestFreeDestination(MapCoords* destination)
 {
 	LHStack<JustMapXZ, VILLAGER_CALCULATE_FREE_STACK_SIZE> toVisit;
 	LHStack<JustMapXZ, VILLAGER_CALCULATE_FREE_STACK_SIZE> visited;
-	const MapCoords&                                       pos = Pos;
-	JustMapXZ                                              start(pos);
+	JustMapXZ                                              start(Pos);
 	toVisit.Push(start);
 	for (;;)
 	{
 		JustMapXZ cell = toVisit.Pop();
 		visited.Push(cell);
 		LivingMapCell livingCell(cell);
-		if (livingCell.FindFreePosition(cell, pos, destination))
+		if (livingCell.FindFreePosition(cell, Pos, destination))
 		{
 			return;
 		}
+		JustMapXZ next;
 		for (uint32_t direction = 0; direction < ARRAY_SIZE(MapXZDirections); direction++)
 		{
-			JustMapXZ next(MapXZDirections[direction].x + cell.x, MapXZDirections[direction].z + cell.z);
-			bool32_t  found = false;
+			next.x = cell.x + MapXZDirections[direction].x;
+			next.z = cell.z + MapXZDirections[direction].z;
+			bool32_t found = false;
 			for (uint32_t i = 0; i < visited.Size(); i++)
 			{
 				if (visited[i].x == next.x && visited[i].z == next.z)
@@ -434,17 +455,18 @@ void Villager::UpdateReactiveStateFromAttitudeToCreature()
 	if (creature->arena != NULL)
 	{
 		StopReactingAndSetState();
+		GArena*   arena = creature->arena;
 		Reaction* reaction;
 		for (reaction = GGame::g_game->GameLists.reactions.head; reaction != NULL; reaction = reaction->next)
 		{
-			if (reaction->GetInitiatingObject() == creature->arena)
+			if (reaction->GetInitiatingObject() == arena)
 			{
 				break;
 			}
 		}
 		if (reaction != NULL)
 		{
-			SetupReactToFight(creature->arena, reaction);
+			SetupReactToFight(arena, reaction);
 		}
 		return;
 	}

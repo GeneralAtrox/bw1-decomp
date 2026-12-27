@@ -44414,6 +44414,7 @@ _SecondsPerYear = .data:0x00CDAAB8; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00CDAAC4; // type:object size:0x4 scope:local
 _White = .data:0x00CDAAC8; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00CDAACC; // type:object size:0x4 scope:local
+_UnusedStatic = .data:0x00CDAAD0; // type:object size:0x4 scope:local
 _White = .data:0x00CDAAD4; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00CDAAD8; // type:object size:0x4 scope:local
 _UnusedStatic = .data:0x00CDAADC; // type:object size:0x4 scope:local

@@ -2748,6 +2748,16 @@ add_relocations:
   - source: 0x006F473A
     type: x86_abs32
     target: '?Infos@GDanceInfo@@2PAV1@A'
+# VillagerReactionToCreature calls the pointer overload folded with the reference overload in 1.00.
+  - source: 0x006F5D65
+    type: x86_rel32
+    target: '?GetDistanceInMetres@GUtils@@SAMPBUMapCoords@@0@Z'
+  - source: 0x006F6055
+    type: x86_rel32
+    target: '?GetDistanceInMetres@GUtils@@SAMPBUMapCoords@@0@Z'
+  - source: 0x006F646B
+    type: x86_rel32
+    target: '?GetDistanceInMetres@GUtils@@SAMPBUMapCoords@@0@Z'
 # TempInfo::Init and Process index TempMonthAdjustment from one month before it, inside the previous unit's data.
   - source: 0x00700EED
     type: x86_abs32

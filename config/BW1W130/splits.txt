@@ -3402,7 +3402,7 @@ Black/VillagerReactionToCreature.cpp:
 	.text       start:0x0076C3C0 end:0x0076D3C0
 	.rdata      start:0x00A1A3D0 end:0x00A1A3E8
 	.CRT$XCU    start:0x00A47A2C end:0x00A47A38 align:4
-	.data       start:0x00CA53C4 end:0x00CA53FC
+	.data       start:0x00CA53C4 end:0x00CA53FA
 	.bss        start:0x00E3AFF0 end:0x00E3AFFC
 
 Black/VillagerScript.cpp:

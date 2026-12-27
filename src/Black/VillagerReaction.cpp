@@ -137,11 +137,6 @@ inline JustWholeMapXZ* Villager::GetLookingAtPos()
 	return &ReactionPos;
 }
 
-inline float Villager::GetRequiredDistanceFromObjectToLookAt()
-{
-	return InspectDistance;
-}
-
 inline uint32_t Villager::GetWhichTreeToLookAt()
 {
 	return BewilderedTreeIndex;
