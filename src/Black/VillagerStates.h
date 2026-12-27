@@ -29,4 +29,11 @@ struct VillagerStateTableEntry
 };
 static_assert(sizeof(VillagerStateTableEntry) == 0x90, "Data type is of wrong size");
 
+#include "Villager.h"
+
+inline BuildingSite* Villager::GetBuildingSite()
+{
+	return building_site;
+}
+
 #endif /* BW1_DECOMP_VILLAGER_STATES_INCLUDED_H */

@@ -52270,6 +52270,7 @@ _SecondsPerYear = .data:0x00DA8AC8; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00DA8ACC; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00DA8AD0; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00DA8AD8; // type:object size:0x4 scope:local
+_SecondsPerYear = .data:0x00DA8AE4; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00DA8AEC; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00DA8AF0; // type:object size:0x4 scope:local
 ?First@VillagerNameBlock@@2PAU1@A = .data:0x00DA8AF4; // type:object size:0x4 scope:global

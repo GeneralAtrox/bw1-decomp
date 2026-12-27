@@ -1494,11 +1494,11 @@ public:
 	// BW1W120 0075f4a0 BW1M119 0158d960
 	bool32_t CheckSatisfyWoodDesire();
 	// BW1W120 0075f510 BW1M119 0158d660
-	uint32_t DecideHowToGetWood(int forBuilding, BigForest** bigForest, Forest** forest);
+	uint32_t DecideHowToGetWood(bool32_t for_building, BigForest** big_forest, Forest** forest);
 	// BW1W120 0075f710 BW1M119 0158d600
 	bool32_t ForesterGotoForest();
 	// BW1W120 0075f720 BW1M119 0158d4e0
-	bool32_t VillagerGotoForest(Forest* param_1, VILLAGER_STATES param_2);
+	bool32_t VillagerGotoForest(Forest* forest, VILLAGER_STATES state);
 	// BW1W120 0075f7d0 BW1M119 0158d2d0
 	bool32_t ForesterMoveToForest();
 	// BW1W120 0075f930 BW1M119 0158d130
@@ -1526,7 +1526,7 @@ public:
 	// BW1W120 0075fd00 BW1M119 0158c730
 	int FindTreeNearVillager(Tree** found_tree);
 	// BW1W120 0075fe20 BW1M119 0158c6c0
-	bool32_t ExitForesting(unsigned char state);
+	bool32_t ExitForesting(uint8_t state);
 	// BW1W120 0075fea0 BW1M119 01099070
 	bool32_t HomeDecideWhatToDo();
 	// BW1W120 0075ff80 BW1M119 0100c3e0

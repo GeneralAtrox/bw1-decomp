@@ -6400,6 +6400,14 @@
 0x00760DD9 padding_bytes ff5ee919ffffff  # VillagerFood
 0x00760E11 padding_bytes f2f5fdffd986e8000000e9b9ffffff  # VillagerFood
 0x00760ED6 padding_bytes f7e8ffb801e931ffffff  # VillagerFood
+0x00764273 jmp_run 0x00764219  # VillagerForester
+0x007645A2 copy_run 0x00764273  # VillagerForester
+0x00764702 copy_run 0x007645A2  # VillagerForester
+0x00764896 jmp_run 0x00764702  # VillagerForester
+0x00764962 copy_run 0x00764896  # VillagerForester
+0x00764996 jmp_run 0x00764962  # VillagerForester
+0x00764AD2 jmp_run 0x00764996  # VillagerForester
+0x00764C12 jmp_run 0x00764AD2  # VillagerForester
 0x00764C73 jmp_run 0x00764C12  # VillagerHome
 0x00764D52 jmp_run 0x00764C73  # VillagerHome
 0x00764DE6 copy_run 0x00764D52  # VillagerHome
