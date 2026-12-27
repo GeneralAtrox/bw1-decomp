@@ -1403,7 +1403,9 @@ Black/GraveYard.cpp:
 Black/GroupBehaviour.cpp:
 	.text       start:0x00591ED0 end:0x00594CA0
 	.rdata      start:0x008F03AC end:0x008F09D8
-	.rdata$r    start:0x009A0CA8 end:0x009A0D34
+	.rdata$r    start:0x009A0CA8 end:0x009A0CE4 align:8
+	.rdata$r    start:0x009A0CE4 end:0x009A0CE8 skip
+	.rdata$r    start:0x009A0CE8 end:0x009A0D34 align:8
 	.CRT$XCU    start:0x009B67B0 end:0x009B67B8 align:4
 	.data       start:0x00BDF3A8 end:0x00BDF3E4
 	.bss        start:0x00CF5918 end:0x00CF5924
