@@ -18,6 +18,12 @@ block_relocations:
   - source: 0x0045634B
 # MakeShape::NonCentredHorizontalLine's 0xe00000 loop bound is an immediate, not an address inside LH3DZSorter.
   - source: 0x004ED56D
+# GatheringInterface: player colours and special user IDs are immediates.
+  - source: 0x00540F79
+  - source: 0x00540F81
+  - source: 0x0054102F
+  - source: 0x005410D0
+  - source: 0x00541368
 # Bubble::UpdateAndDraw's 0x7f7f7f colour mask is an immediate, not a pointer into Swallow's vftable.
   - source: 0x00544025
 # LobbyBox::ProcessNetEvents stores the broadcast chat colour 0x8080ff as an immediate.
