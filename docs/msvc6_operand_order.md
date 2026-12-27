@@ -8,7 +8,8 @@ derived by disassembling the DLL and by hooking the routines named below (see
 [`msvc6_scheduler.md`](msvc6_scheduler.md) for the hook framework, `tools/c2_patch.py`).
 
 Confidence markers: **[verified]** read from the disassembly and confirmed by hook logs on
-LH3DTech.cpp; **[decompiled]** read from the disassembly only.
+LH3DTech.cpp or by the replay checks below. **[decompiled]** means read from disassembly only.
+**[inferred]** describes how a trace is related to emitted code or a hypothetical edit.
 
 ## The sort [verified]
 
@@ -37,7 +38,7 @@ height << 24 | size << 16 | hash16
     a non-zero offset makes the reference an expression over an address temp (height 1), whose
     weight is copied from that temp's defining node;
   - constant (node kind 7): the value; constants also lose the `0x10000` size bit, so they sort last;
-  - expression: `Σ operand.hash16 << i` over the operands in list order, plus `op − 0x145`.
+  - expression: `Σ operand.hash16 << i` over the operands in list order (shift count modulo 8), plus `op − 0x145`.
 
 The *symbol number* is the dword at descriptor+0x1c (see below).
 
@@ -50,8 +51,9 @@ The *symbol number* is the dword at descriptor+0x1c (see below).
   memory operand, except when exactly one operand is a memory-reference node: that one becomes the
   memory operand and the other is loaded first.
 
-So two same-shape leaves (`m[1] * x` with `m[1]` held in a temp and `x` a local) are ordered purely
-by their symbol numbers, and the only way to flip the order is to change those numbers.
+So two same-shape leaves (`m[1] * x` with `m[1]` held in a temp and `x` a local) are ordered by
+their hashes. Comparing raw numbers works for ordinary local slots below 0x800. Above this
+boundary the fold matters, and for memory operands the shift can discard most of the hash.
 
 ## Where symbol numbers come from [verified]
 
@@ -82,8 +84,131 @@ Consequences seen in LH3DTech:
 
 ## Logging it
 
-The hooks used for this note are not shipped as a tool. To reproduce, hook the comparator
-`0x1070f6ae` (print both weights), the weight routine `0x1070da9a` (print node, op, kind and up to
-four operands), and `0x1071db20` / `0x10706247` (descriptor creation and release) with
-`tools/c2_patch.py`; a scheduler-entry hook at `0x107374aa` separates functions. Symbol numbers
-of leaf nodes are at `[[node+0x14]+0x1c]`.
+Run [c2-operand-log.py](../tools/c2-operand-log.py) in a configured BW1W120 checkout with the
+unit's compiler dependencies built. Like the scheduler logger, it uses the Ninja compile command
+and patches a private copy of c2.dll 12.00.8966. It writes `.log`, `.asm` and `.obj` under
+`build/probe-operand/`. Save all three before reusing the same file stem. `--file variant.cpp`
+substitutes a source for this invocation. Use the same headers and PCH as the source being tested.
+
+```
+python tools/c2-operand-log.py --unit LH3DSprite
+python tools/c2-operand-log.py --source src/Lionhead/LH3DLib/development/LH3DSprite.cpp -f DrawSpecial1
+python tools/c2-operand-log.py --log build/probe-operand/LH3DSprite.log -f DrawSpecial1
+python tools/c2-operand-log.py --log build/probe-operand/LH3DSprite.log --unit LH3DSprite -f DrawSpecial1 --explain --all
+```
+
+Without `-f` the summary gives counts per function. Filters are repeatable substrings of the
+readable or decorated name. `Draw@LH3DEye` selects just `Draw`, excluding `DrawPaupe`.
+`--log` always runs offline. Only `--explain` needs Capstone (`pip install capstone`, tested
+with 5.0.7), an objdiff unit and an extracted target object.
+
+### Reading a trace [verified]
+
+- `#570` is a one-based creation index over **all pools in one function**. The hex number
+  following it is the slot number used to compute the hash. A recycled slot names its previous
+  occupant. The timeline includes chunk starts, accepted inlines, creation and release.
+  Names come from the IL record when available. The owner of an unnamed temporary is inferred
+  from the last accepted inline and its call line, or marked as optimizer activity. A line is
+  c2's current line, which may differ from the declaration or the final assembly listing.
+- `n2843` counts weight computations in execution order. Repeated passes can visit a tree
+  several times. `sort` prints a commutative list in **chosen** order, `def` a definition
+  needed to follow an operand. Each weight shows height, size and hex hash. The logger reads
+  the list before sorting and at the two weight stores (0x1070d86f and 0x1070d997). This
+  avoids reconstructing a list from individual comparisons. The counter reset at 0x1071b9d6
+  separates functions before any of their chunks are allocated.
+- Pools 1 through 4 start at 0, 32, 64 and 96. Creation #1 reserves slot 0. Pool 5 (kind 15)
+  is allocated on demand. Its released optimizer descriptors enter pool 3. Replay checks every
+  chunk and creation number against the trace, then checks operand weights, stable ordering
+  and combined weights. Literal and other opaque leaves retain their logged weights. A failed
+  check stops analysis.
+- For `fold(x) = (x ^ (x >> 16)) & 0xffff`, an ordinary local hashes to
+  `fold(fold(number) << 5)`. A kind-3 pointer leaf uses `fold(number)`. A kind-2 leaf with
+  a descriptor of kind 3 uses `(number << 6) & 0xffff`. Distinguish node kind from descriptor
+  kind. For example, local slot 0x906 hashes to 0x20c1 and loses to slot 0x241 (0x4820).
+
+### Explaining a target [inferred]
+
+`--explain` compares the two COFF functions. A row represents a sorted expression, so a
+three-term sum accounts for two additions. The tool aligns the late recursive float walks
+with emitted x87 adds and multiplies in order within each opcode. The first optimizer pool
+allocation marks the boundary in the examples below. An absent boundary is flagged. Differing
+arithmetic streams or incompatible late counts stop the comparison. The listing and c2 line
+numbers are both shown because scheduling can cross source lines.
+
+The disassembler tracks the x87 stack, simple pointer increments and DIR32 symbols with
+addends. A sum of products is matched by permuting factor pairs, then checking each pair in
+its new position. Ambiguous assignments and changed inputs are reported separately. Check
+these by hand, especially across branches, register changes, stack spills and relocation
+aliases. Equal opcode counts alone cannot prove correspondence. This is a straight-line
+model of the common x87 operations, without full control flow, register allocation or scheduling.
+
+A row states the target order. `>=` allows the incoming stable order to break a tie. `>`
+requires a strictly heavier operand. Compound terms compare full weights. Matched rows
+constrain the solution too. A lone explicit memory operand has fixed lowering and imposes
+no sort constraint. `--all` prints the unchanged rows. A SAT result covers mapped orders
+only. Check any unresolved input diagnostics separately.
+
+### Predicting edits [inferred]
+
+```
+python tools/c2-operand-log.py --log build/probe-operand/LH3DEye.log -f Draw@LH3DEye --remove 103
+python tools/c2-operand-log.py --log build/probe-operand/LH3DEye.log --unit LH3DEye -f Draw@LH3DEye --explain --shift 568=-2
+python tools/c2-operand-log.py --log build/probe-operand/PhysOb.log --unit PhysOb -f TransformVector@@ --explain --point 2 --point 107:5 --joint --radius 7
+```
+
+`--insert INDEX[:POOL]` adds a live descriptor before a creation, defaulting to pool 1.
+`--remove INDEX` drops that creation and its release. Without a target, nodes depending
+on removed inputs are excluded. With a target, removing a needed input is an error.
+`--shift INDEX[:POOL]=DELTA` applies a signed count. Negative counts omit the nearest
+preceding live creations of that pool outside the mapped trees. The actual indices are printed.
+The event sequence, lifetimes of remaining symbols and incoming lists for stable ties stay
+fixed. A source edit that changes inlining, definitions or lifetimes needs a fresh trace.
+
+With no explicit edit, `--explain` tries one shift at a time before the first argument,
+each recorded inline and the start of pool 5. Use `--point INDEX[:POOL]` to specify other
+positions. `--radius` defaults to 32. `--joint` takes the Cartesian product of explicit
+ranges, limited to 100000 combinations. This enumerates allocator states offline. The solver
+minimizes failed rows, then total absolute shift. A conflict lists a deletion-minimal set of
+rows that no tested assignment satisfies together. **Bounded UNSAT only rules out the tested
+edits.** An impossible height/size prefix is stronger evidence because renumbering cannot
+change it on a fixed tree.
+
+### Checks on BW1W120
+
+**[verified]** All 104 functions from the four original probes passed replay. The instrumented
+and stock LH3DSprite objects were identical over all 18238 bytes when compiled in the same
+timestamp second. The COFF timestamp changes between seconds. The units below were
+`NonMatching`, so the linked executable cannot establish these function results.
+
+**[inferred]** These are fixed-trace calculations, with `--shift` arguments in the last
+column. Counts include the matched rows. The indices belong to the stated revisions.
+
+| Function | Revision | Rows needing a change | Shifts satisfying all mapped orders |
+| --- | --- | ---: | --- |
+| LH3DSprite::DrawSpecial1, RotateY at line 200 | 9ce6cb30a | 0/40 | none |
+| LH3DEye::Draw | 8fd638dd6 | 15/121 | no single shift in the default domain |
+| PetitNavire::PostDraw | 1052f5892 | 2/26 | `918=4` |
+| PhysOb::SetUpPos | cdb1bae97 | 7/51 | `116=-3 119=2 953:5=-1 248=-1 1106:5=-1 1126:5=-2 1135:5=-1 1689:5=1` |
+| PhysOb::PrepareForDraw | cdb1bae97 | 4/52 | `229=1 1027:5=-1` |
+| TransformVector (free function) | cdb1bae97 | 4/12 | `2=5 107:5=1` |
+
+In Draw, `568=-2` before the first `look.RotateX` changes `_c#570` from 0x241 to 0x1f.
+That corrects the multiplies at +0x34e and +0x385. Four required rows change correctly,
+three previously satisfied rows break and 14 remain unsatisfied. Keeping +0x341 and reversing
+the product sequence at +0x3c0 conflict in the default domain. In PostDraw the two final
+RotateY additions can flip while preserving the first. The stack copy versus direct load of
+`StartPos+8` at +0x2ac is a separate difference. The logger also flags different relocation
+names, including `vtex-4` versus `utex+12` in the report-matching DrawSpecial1.
+
+**[verified]** A separate projection example added a depth scale parameter for the z output.
+Inserting one pool-1 creation before #2 and replaying the reverse removal each predicted
+342/342 common slot numbers. Insertion predicted 144/144 comparable orders, excluding
+four sorts with a changed input. Removal predicted 138/138, excluding ten sorts that
+depended directly or indirectly on the removed input. Each direction included four reversals.
+
+On source edits that changed the optimizer trace, predicted orders agreed on 107/121 rows
+in Draw (removing a matrix alias), 50/51 in SetUpPos (direct normalization) and 51/51
+comparable rows in PrepareForDraw (indexed loop, one row depended on the removed pointer).
+These counts include unchanged rows. Of the 17 observed changes in those comparable rows,
+replay predicted six. Use these calculations to test hypotheses about source structure.
+Adding dummy variables to force the indicated numbers would be a fakematch.
