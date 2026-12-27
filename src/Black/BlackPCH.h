@@ -138,6 +138,9 @@ inline void BlackPCHCodeAfterObject(float* values)
 	BLACK_PCH_REPEAT_64(values[0] += values[1];)
 	BLACK_PCH_REPEAT_64(values[0] += values[1];)
 	BLACK_PCH_REPEAT_64(values[0] += values[1];)
+	values[0] += values[1];
+	BLACK_PCH_REPEAT_8(values[0] += values[1];)
+	BLACK_PCH_REPEAT_8(values[0] += values[1];)
 	BLACK_PCH_REPEAT_8(values[0] += values[1];)
 	BLACK_PCH_REPEAT_8(values[0] += values[1];)
 	BLACK_PCH_REPEAT_8(values[0] += values[1];)
@@ -174,9 +177,6 @@ inline void BlackPCHCodeAfterObject(float* values)
 
 inline void BlackPCHCodeAfterLH3DMapCoords(float* values)
 {
-	values[0] += values[1];
-	BLACK_PCH_REPEAT_8(values[0] += values[1];)
-	BLACK_PCH_REPEAT_8(values[0] += values[1];)
 	BLACK_PCH_REPEAT_8(values[0] += values[1];)
 	BLACK_PCH_REPEAT_8(values[0] += values[1];)
 	BLACK_PCH_REPEAT_64(values[0] += values[1];)

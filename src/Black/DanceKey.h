@@ -48,6 +48,11 @@ public:
 
 	// BW1W120 0050e490 BW1M119 inlined
 	const char* GetActionText();
+
+	// BW1W120 008d2874 BW1M119 null
+	static const char ActionTypeNames[_DANCE_GROUP_ACTION_TYPE_COUNT][64];
+	// BW1W120 008d2e74 BW1M119 null
+	static const char MovementKindNames[][64];
 };
 
 static_assert(sizeof(DanceKeyAction) == 0x58, "Data type is of wrong size");

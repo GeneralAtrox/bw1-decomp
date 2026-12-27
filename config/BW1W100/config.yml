@@ -123,6 +123,10 @@ block_relocations:
   - source: 0x00B4AB08
     end: 0x00B4AC54
   - source: 0x00B4CE58
+# DanceKeyAction movement names contain text that looks like addresses.
+  - source: 0x008122C8
+  - source: 0x00812308
+  - source: 0x00812348
 # Dance's "FemaleA" and the import name "MoveFileA" end in "leA\0", which reads as 0x0041656C, the padding after
 # Animal::CreateNewAnimal.
   - source: 0x008122C8
@@ -152,6 +156,9 @@ block_relocations:
 # code addresses.
   - source: 0x008FC23C
   - source: 0x008FC3AC
+# DanceAnimEntry animation names contain text that looks like addresses.
+  - source: 0x00B15304
+  - source: 0x00B15F44
 # GameInfo's SeasonStartDay entries 79 and 171 read as 0x00AB004F, not a pointer.
   - source: 0x00B19AA0
 # Noise::PermTable's permutation values 0x5c, 0x64, 0xf5, 0x00 read as an address inside NewCols.
@@ -753,6 +760,14 @@ add_relocations:
   - source: 0x004E9C0D
     type: x86_rel32
     target: '?SetScale@HandGlow@@QAEXM@Z'
+# GDanceInfo's array destructor starts one past the last entry.
+  - source: 0x004E9D67
+    type: x86_abs32
+    target: '?Infos@GDanceInfo@@2PAV1@A'
+    addend: 0x1130
+  - source: 0x004EA251
+    type: x86_rel32
+    target: '?UpdateEveryGameTurn@DanceEditState@@SAXXZ'
 # GData::InitialiseShapes tests for MakeShape::LoadShape (folded into Animal::SetStateSpeed) and compares against
 # DanceShapeInfos' function pointer field one past the end.
   - source: 0x004ED28F
@@ -3815,6 +3830,499 @@ add_relocations:
   - source: 0x007E98F7
     type: x86_rel32
     target: '??1?$LHLinkedList@PAULHSegmentDesc@@@@QAE@XZ'
+# Inherited GameThingWithPos::Get3DSoundPos slots folded into Dance::Get3DSoundPos in 1.00.
+  - source: 0x007EB998
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007EC2F0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007EC81C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007ED6AC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007EE308
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007EEF38
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007EFB60
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F0788
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F13B0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F1FD8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F2C00
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F3828
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F4450
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F5090
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F5CC0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F68F0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F7520
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F8150
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F8D80
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007F99B0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FA5E0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FB210
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FBE48
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FCA78
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FD6A4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FE2F8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FEF30
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x007FFB60
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080078C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00801408
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00801D18
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00802690
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00802B98
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008030A8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00804104
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00804A2C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00805344
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080622C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00806D48
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00807380
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00807BE0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008084F0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00808C2C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00809174
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008099E0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080A2F0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080A860
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080B6EC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080C26C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080CDAC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080D624
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080F4D4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080FDE4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008104E4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00810E1C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00814964
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081527C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008173C0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081792C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008182E0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00818C54
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081951C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00819E78
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081A6E0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081AFF0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081B864
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081BDA4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081CB74
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081D7E8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081E118
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081EA28
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081EF2C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081F430
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0081FF78
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082088C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00820D90
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008215F0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00822050
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00822554
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00822A74
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008233A4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00823C04
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082447C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00824CEC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082560C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00825F2C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082683C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082716C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008279E4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00828244
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00828750
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00828FB0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008294B8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00829AC0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00829FC4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082A924
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082B184
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082B9FC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082C334
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082CB94
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082D3F4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082DD2C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082E954
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0082F57C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008301A4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008306AC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00830FC0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008315E0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00831E40
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0083239C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008328F8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00832E50
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008333A8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00833900
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00833E6C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008343D8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00834944
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00834E9C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008357CC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00836314
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00836C34
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008374A4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00838104
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0083CA54
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0083D2B4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0083E224
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008532D8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00868AF0
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00869500
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00869EEC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086A80C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086B104
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086BA20
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086C33C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086CC5C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086D580
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086E32C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086F014
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0086F88C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00870798
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0087584C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00876474
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x0087709C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00877CC4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00878A20
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x00879414
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B7738
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B7C9C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B8200
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B8C30
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B9148
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B9A60
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008B9FFC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008BA874
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008BB0EC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008BB964
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D0C6C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D1574
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D1BE8
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D25FC
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D2C00
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D35A4
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D3B28
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
+  - source: 0x008D446C
+    type: x86_abs32
+    target: '?Get3DSoundPos@GameThingWithPos@@UAEHPAULHPoint@@@Z'
 # The vftables of Animal and the classes derived from it: Animal::GetHoldLoweringMultiplier, which /OPT:ICF
 # folded into Villager's.
   - source: 0x007EDC30

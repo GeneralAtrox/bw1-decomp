@@ -83,6 +83,10 @@ block_relocations:
 # CreatureBeliefTypeName's "Citadel" and "Pot" entries read as pointers into code.
   - source: 0x008BBFDC
   - source: 0x008BC358
+# DanceKeyAction movement names contain text that looks like addresses.
+  - source: 0x008C34A8
+  - source: 0x008C34E8
+  - source: 0x008C3528
 # GDebug::ObjectTypeNames' "dry\0" and "Pot\0" read as addresses inside .text.
   - source: 0x008C7610
   - source: 0x008C77CC
@@ -129,6 +133,9 @@ block_relocations:
 # The "tep" of CPUCheck's "Intel P6 A-Step" and "Intel P5 A-step" reads as a pointer into SecretCreature's constructor.
   - source: 0x009BE6C0
   - source: 0x009BE9A0
+# DanceAnimEntry animation names contain text that looks like addresses.
+  - source: 0x00BD6B24
+  - source: 0x00BD7764
 # Characters of CountryCodes' "tc", not an address.
   - source: 0x00BD9E58
 # GameInfo's SeasonStartDay entries 79 and 171 read as 0x00AB004F, not a pointer.
@@ -778,6 +785,11 @@ add_relocations:
     type: x86_abs32
     target: '?FileName@Creature@@2PAUCreatureFileName@@A'
     addend: 0x8C
+# GDanceInfo's array destructor starts one past the last entry.
+  - source: 0x00509AA7
+    type: x86_abs32
+    target: '?Infos@GDanceInfo@@2PAV1@A'
+    addend: 0x1130
 # DanceLight: references from code no function symbol covers.
   - source: 0x0050DB82
     type: x86_abs32

@@ -19,6 +19,8 @@
 #include "Utils.h"           /* For class GUtils */
 #include "VillagerInfo.h"    /* For class GVillagerInfo */
 
+int DanceGroup::NextUntitledNumber = 1;
+
 uint32_t DanceGroup::GetSaveType()
 {
 	return GAME_THING_TYPE_DANCE_GROUP;

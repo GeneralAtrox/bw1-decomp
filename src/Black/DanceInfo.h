@@ -18,7 +18,10 @@ class GDanceInfo : public GBaseInfo
 public:
 	uint32_t Duration;
 	uint32_t field_0x14;
-	uint8_t  field_0x18[0x8c];
+	char     Name[64];
+	char     FileName[64];
+	bool32_t AutoStart;
+	uint8_t  UnusedBalanceData[8];
 	uint32_t field_0xa4;
 	uint32_t MaximumDancers;
 	float    Impressiveness;
@@ -26,7 +29,11 @@ public:
 	// Override methods
 
 	// BW1W120 0050b600 BW1M119 012ad780
-	virtual GBaseInfo* GetBaseInfo(uint32_t& num_infos);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& num_infos)
+	{
+		num_infos = DANCE_INFO_LAST;
+		return Infos;
+	}
 
 	// Static data
 

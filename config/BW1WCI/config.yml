@@ -740,6 +740,10 @@ block_relocations:
 # CreatureBeliefTypeName's "Citadel" and "Pot" entries read as pointers into code.
   - source: 0x008F9658
   - source: 0x008F99D4
+# DanceKeyAction movement names contain text that looks like addresses.
+  - source: 0x009017DC
+  - source: 0x0090181C
+  - source: 0x0090185C
 # GDebug::ObjectTypeNames' "dry\0" and "Pot\0" read as addresses inside .text.
   - source: 0x00905A98
   - source: 0x00905C54
@@ -784,6 +788,9 @@ block_relocations:
 # ExplorationRegionTypeInfo::Table's "Citadel" ends in "del\0", which reads as 0x006C6564, inside
 # UR_FireWorkSimple::DefineProperties.
   - source: 0x00C4FA34
+# DanceAnimEntry animation names contain text that looks like addresses.
+  - source: 0x00C5808C
+  - source: 0x00C58CCC
 # UTF-16 text ("Pl", "pl", "tl", "dl") reads as 0x006C00xx, inside PSysProperties'
 # static ModifierCreate_UR_Trail; these words are not pointers.
   - source: 0x00C59900
@@ -1484,6 +1491,11 @@ add_relocations:
     type: x86_abs32
     target: '?FileName@Creature@@2PAUCreatureFileName@@A'
     addend: 0x9C
+# GDanceInfo's array destructor starts one past the last entry.
+  - source: 0x0051E707
+    type: x86_abs32
+    target: '?Infos@GDanceInfo@@2PAV1@A'
+    addend: 0x1130
 # DanceLight: references from code no function symbol covers.
   - source: 0x005227F2
     type: x86_abs32

@@ -48,6 +48,7 @@ struct StormInfo
 };
 static_assert(sizeof(StormInfo) == 0x50, "Data type is of wrong size");
 
+#ifndef VERSION_BW1W110
 enum LH3D_STORM_PADDING
 {
 	LH3D_STORM_PADDING_0,
@@ -58,11 +59,14 @@ enum LH3D_STORM_PADDING
 	LH3D_STORM_PADDING_4,
 	LH3D_STORM_PADDING_5,
 	LH3D_STORM_PADDING_6,
+#ifndef VERSION_BW1W100
 	LH3D_STORM_PADDING_7,
 	LH3D_STORM_PADDING_8,
 	LH3D_STORM_PADDING_9,
 #endif
+#endif
 };
+#endif
 
 struct LH3DStormCloud
 {

@@ -13,11 +13,6 @@
 
 #define DANCE_KEY_FRAME_MAX_REMOVED_GROUPS 256
 
-// BW1W120 008d2874 BW1M119 null
-extern const char DanceGroupActionTypeNames[_DANCE_GROUP_ACTION_TYPE_COUNT][64];
-// BW1W120 008d2e74 BW1M119 null
-extern const char DanceGroupMovementKindNames[][64];
-
 DanceKeyAction::DanceKeyAction()
 {
 	Type = DANCE_GROUP_ACTION_TYPE_SET_SHAPE;
@@ -40,7 +35,7 @@ const char* DanceKeyAction::GetActionText()
 {
 	static char text[256];
 
-	sprintf(text, "%s on {", DanceGroupActionTypeNames[Type]);
+	sprintf(text, "%s on {", ActionTypeNames[Type]);
 	for (LHDynamicStackNode<unsigned long>* node = Groups.head; node != NULL; node = node->next)
 	{
 		sprintf(text + strlen(text), "%d, ", node->value);
@@ -55,7 +50,7 @@ const char* DanceKeyAction::GetActionText()
 		sprintf(text + strlen(text), "(%.2f, %.2f)", Argument.FloatValue, Argument.FloatValue2);
 		break;
 	case DANCE_GROUP_ACTION_TYPE_SET_ACTION:
-		sprintf(text + strlen(text), "(%s(%s))", DanceGroupMovementKindNames[Argument.Action.Kind],
+		sprintf(text + strlen(text), "(%s(%s))", MovementKindNames[Argument.Action.Kind],
 		        Argument.Action.GetArgumentText());
 		break;
 	case DANCE_GROUP_ACTION_TYPE_PROPORTION:

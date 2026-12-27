@@ -22,6 +22,7 @@ class GameOSFile;
 class GameThing;
 class GameThingWithPos;
 class Living;
+class Villager;
 struct LHPoint;
 struct MapCoords;
 class Town;
@@ -30,6 +31,9 @@ class Town;
 #define DANCE_MAX_SECONDS_WAITING_FOR_DANCERS 90
 #define DANCE_WORSHIP_SPEED_STEPS             10.0f
 #define DANCE_DEFAULT_WORSHIP_SPEED           0.25f
+#define DANCE_CAMERA_HAND_DISTANCE_SQ         100.0f
+#define DANCE_CAMERA_DELAY_SECONDS            10.0f
+#define DANCE_MOVING_THRESHOLD                0.55f
 
 enum DANCE_STATE
 {
@@ -59,35 +63,34 @@ public:
 	bool32_t          FollowTarget; /* 0x128 */
 
 	// Override methods
-
 	// BW1W120 0050b960 BW1M119 012ad180
 	virtual ~Dance();
 	// BW1W120 0050b970 BW1M119 012ace10
-	virtual void ToBeDeleted(int delete_now);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 0050c250 BW1M119 012ac440
-	virtual int Get3DSoundPos(LHPoint* pos);
-	// BW1W120 0050b720 BW1M119 012ab210
-	virtual GFootpathLink* GetFootpathLink();
+	virtual bool32_t Get3DSoundPos(LHPoint* pos);
 	// BW1W120 0050ca60 BW1M119 012ab4c0
 	virtual bool32_t AddFootpath(GFootpath* footpath);
 	// BW1W120 0050cb10 BW1M119 012ab420
 	virtual bool32_t RemoveFootpath(GFootpath* footpath);
-	// BW1W120 0050b760 BW1M119 012ab2e0
-	virtual char* GetDebugText();
 	// BW1W120 0050c760 BW1M119 012ab680
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 0050c480 BW1M119 012aba40
 	virtual bool32_t Save(GameOSFile& file);
-	// BW1W120 0050b750 BW1M119 012ab2b0
-	virtual uint32_t GetSaveType();
 	// BW1W120 0050cb40 BW1M119 012ab320
 	virtual MapCoords GetArrivePos();
-	// BW1W120 0050b730 BW1M119 012ab250
-	virtual bool32_t IsDance() const;
 	// BW1W120 0050b710 BW1M119 012ab1d0
-	virtual bool32_t IsScriptContainer() const;
+	virtual bool32_t IsScriptContainer() const { return true; }
+	// BW1W120 0050b720 BW1M119 012ab210
+	virtual GFootpathLink* GetFootpathLink() { return FootpathLink; }
+	// BW1W120 0050b730 BW1M119 012ab250
+	virtual bool32_t IsDance() const { return true; }
 	// BW1W120 0050b740 BW1M119 012ab280
-	virtual const char* GetText();
+	virtual const char* GetText() { return "Dance"; }
+	// BW1W120 0050b750 BW1M119 012ab2b0
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_DANCE; }
+	// BW1W120 0050b760 BW1M119 012ab2e0
+	virtual char* GetDebugText() { return "Dance:"; }
 	// BW1W120 0050c3c0 BW1M119 012ac1e0
 	virtual SCRIPT_OBJECT_TYPE GetScriptObjectType();
 	// BW1W120 0050bb30 BW1M119 012acd30
@@ -102,7 +105,7 @@ public:
 	// BW1W120 inlined BW1M119 inlined
 	Dance() {}
 	// BW1W120 0050b6a0 BW1M119 012ad5a0
-	Dance(const MapCoords& pos, const GDanceInfo* info, const GameThingWithPos* target, uint32_t duration,
+	Dance(const MapCoords& pos, const GDanceInfo* info, GameThingWithPos* target, uint32_t duration,
 	      bool32_t follow_target, Town* town);
 
 	// Non-virtual methods
@@ -135,8 +138,22 @@ public:
 	// BW1W120 0050c3d0 BW1M119 012ac0d0
 	Living* FindLiving(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t), SCRIPT_OBJECT_TYPE type,
 	                   uint32_t subtype);
+	// BW1W120 0050bd90 BW1M119 null
+	bool32_t AreDancersMoving();
+#ifndef VERSION_BW1W100
+	// BW1W120 0050be20 BW1M119 null
+	float CalculateAverageFoodDesiredByDancers();
+	// BW1W120 0050bfb0 BW1M119 null
+	void RemoveDancersBelowLife(void (Living::*action)(), float life);
+	// BW1W120 0050c030 BW1M119 null
+	void RemoveDancers(void (Living::*action)());
 	// BW1W120 0050c150 BW1M119 null
 	void ValidateDancers(WorshipSite* site);
+	// BW1W120 0050c1a0 BW1M119 null
+	bool32_t GetRandomVillager(Villager** villager);
+	// BW1W120 0050c220 BW1M119 null
+	static void ReloadDances(const char* file_name);
+#endif
 };
 
 #endif /* BW1_DECOMP_DANCE_INCLUDED_H */
