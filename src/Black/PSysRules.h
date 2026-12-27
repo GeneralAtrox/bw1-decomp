@@ -4548,7 +4548,7 @@ public:
 		GJVector<LHPoint>               BasePositions;
 		long                            NumU;
 		long                            NumV;
-		long                            field_0x5c;
+		float                           Phase;
 
 		// BW1W120 006861a0 BW1M119 0140ba80
 		virtual ~CollectionData();

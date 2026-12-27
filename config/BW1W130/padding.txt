@@ -4314,6 +4314,7 @@
 0x0068A0A3 padding_bytes d80db4f38a00d91dd0f8dc00c3  # PSysGeom
 0x0068A0D7 padding_bytes 9600d91de9c3ffffff  # PSysGeom
 0x0068C2C7 padding_bytes 5d5b81c40c010000c3  # PSysGeom
+0x0068C327 padding_bytes 83c4088bc65ec20400  # PSysGeom
 0x0068EB86 padding_bytes 5db0015b83c40cc20400  # PSysGesture
 0x00690A01 padding_bytes 5914d84920d8442404d95920c20400  # PSysGesture
 0x00691405 padding_bytes 0000005f8bc65e5bc22800  # PSysHandFX
