@@ -75,6 +75,9 @@
 #include "PileFood.h"
 #include "MobileObject.h"
 
+// BW1W120 00481c60 BW1M119 011ff210
+bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* object);
+
 #define LH3D_CREATURE_FIGHT_QUEUE_ACTION_MASK 0x3fff
 
 // Size of a route-planner square in world units.

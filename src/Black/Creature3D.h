@@ -1019,8 +1019,6 @@ static_assert(sizeof(LH3DCreature) == 0x57b8, "LH3DCreature size is incorrect");
 
 // BW1W120 0047f3a0
 void AddToVectorOfMovingLiving(Living* living, float time, LHPoint* pos);
-// BW1W120 00481c60
-bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* object);
 // BW1W120 004867f0
 void LogCurrentBufferMatrixes(LHMatrix* matrices, int count, long param_3);
 // BW1W120 0048f820
