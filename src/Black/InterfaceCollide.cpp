@@ -1,3 +1,5 @@
+#define INTERFACE_COLLIDE_INLINES
+
 #include "InterfaceCollide.h"
 
 const float LeashCollisionRadius = 2.0f;
@@ -26,8 +28,6 @@ const float ParallelTolerance = 0.005f;
 #include "ObjectInfo.h"
 #include "Utils.h"
 #include <Lionhead/LH3DLib/development/LH3DFragMesh.h>
-
-#include "InterfaceCollideInline.h"
 
 // BW1W120 005d5e80 BW1M119 0136cb00
 bool32_t CheckMouseIntersection(Abode* abode);

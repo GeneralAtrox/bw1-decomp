@@ -87,4 +87,23 @@ public:
 	}
 };
 
+#ifdef INTERFACE_COLLIDE_INLINES
+inline void GInterfaceCollide::ClearPos()
+{
+	pos.Clear();
+	PosDistance = FLT_MAX;
+}
+
+inline void GInterfaceCollide::ClearBubble()
+{
+	bubble = NULL;
+	BubbleDistance = FLT_MAX;
+}
+
+inline float GInterfaceCollide::GetObjectDistance() const
+{
+	return ObjectDistance;
+}
+#endif
+
 #endif /* BW1_DECOMP_INTERFACE_COLLIDE_INCLUDED_H */
