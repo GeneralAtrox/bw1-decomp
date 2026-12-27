@@ -805,6 +805,9 @@ block_relocations:
   - source: 0x00C9D90C
 # Noise::PermTable's permutation values 0x5c, 0x64, 0xf5, 0x00 read as an address inside NewCols.
   - source: 0x00C609F0
+# The L3D extensions in MPFEConnectionStatus's creature mesh filenames read as code addresses.
+  - source: 0x00C65940
+    end: 0x00C6D140
 # Characters of "Invalid Pos", not an address.
   - source: 0x00C717E4
 # The spell file names, not addresses.

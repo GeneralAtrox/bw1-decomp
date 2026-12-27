@@ -875,6 +875,9 @@ block_relocations:
 # Characters of "Vowel O", not an address.
   - source: 0x00C70D40
   - source: 0x00C73D2C
+# The L3D extensions in MPFEConnectionStatus's creature mesh filenames read as code addresses.
+  - source: 0x00C757E0
+    end: 0x00C7CFE0
 # Characters of "UseSuperSortedPolys", not an address.
   - source: 0x00C87F10
 # Characters of UR_ChangeScaleXYZ's name, not an address.

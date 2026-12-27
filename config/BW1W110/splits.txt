@@ -2064,7 +2064,7 @@ Black/MPFEConnectionStatus.cpp:
 	.text       start:0x00624430 end:0x00625150
 	.rdata      start:0x009207D4 end:0x009207E4
 	.CRT$XCU    start:0x009B6B18 end:0x009B6B30 align:4
-	.data       start:0x00BE3F80 end:0x00BECA28
+	.data       start:0x00BE3F80 end:0x00BECA26
 	.bss        start:0x00D2FB00 end:0x00D2FB38
 
 Black/MPFECreatureDownload.cpp:

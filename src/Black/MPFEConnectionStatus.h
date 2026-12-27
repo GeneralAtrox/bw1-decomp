@@ -13,20 +13,20 @@ struct MPFEConnectionStatus
 	// BW1W120 00d40e20
 	static MPFEConnectionStatus Status;
 
-	LOBBY_TYPE          type;       /* 0x0 */
+	LOBBY_TYPE          LobbyType;  /* 0x0 */
 	MPFEConnectionType* Connection; /* 0x4 */
 
 	// BW1W120 inlined BW1M119 inlined
 	MPFEConnectionStatus()
 	{
-		type = _LOBBY_TYPE_COUNT;
+		LobbyType = _LOBBY_TYPE_COUNT;
 		Connection = NULL;
 	}
 
 	// BW1W120 inlined BW1M119 0139b0a0
 	MPFEConnectionType* GetConnection() { return Connection; }
 
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#ifndef VERSION_BW1W100
 	// BW1W120 0062d800 BW1M119 null
 	bool UsingInternetLobby();
 	// BW1W120 0062d810 BW1M119 013a9a90

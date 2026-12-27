@@ -1,3 +1,4 @@
+#include "CellSize.h" /* For CellSize */
 #include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
 #include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "ColourConstants.h"   /* For White */
@@ -37,6 +38,7 @@ LHLinkedList<MPFEConnectionType*> MPFEConnectionType::ConnectionList;
 Dialup*                           MPFEConnectionType::DialupConnection = NULL;
 
 #ifndef VERSION_BW1W100
+// BW1W120 00bf4d40 BW1M119 null
 static char CreatureMeshFiles[][0x100] = {
 	"A_Bear_Boned_base.L3D",         //
 	"A_Bear_Boned_evil.L3D",         //
@@ -160,6 +162,7 @@ static char CreatureMeshFiles[][0x100] = {
 	"LAST",                          //
 };
 
+// BW1W120 00bfc540 BW1M119 null
 static char CreatureBodyFiles[][0x100] = {
 	"Bape.CBN",       //
 	"bbear.CBN",      //
@@ -318,7 +321,7 @@ uint64_t GetInfoFileChecksum()
 }
 
 #ifndef VERSION_BW1W100
-extern "C" unsigned __int64 GetCreatureFileChecksum()
+uint64_t GetCreatureFileChecksum()
 {
 	uint32_t checksum[2];
 	checksum[0] = 0;
@@ -514,15 +517,15 @@ void MPFEConnectionType::HangupDialledConnections()
 
 MPFEConnectionStatus MPFEConnectionStatus::Status;
 
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#ifndef VERSION_BW1W100
 bool MPFEConnectionStatus::UsingInternetLobby()
 {
-	return type == LOBBY_TYPE_INTERNET ? true : false;
+	return LobbyType == LOBBY_TYPE_INTERNET ? true : false;
 }
 
 bool MPFEConnectionStatus::UsingLanLobby()
 {
-	return type == LOBBY_TYPE_LAN ? true : false;
+	return LobbyType == LOBBY_TYPE_LAN ? true : false;
 }
 
 bool MPFEConnectionStatus::UsingDialupConnection()
@@ -562,13 +565,13 @@ void MPFEConnectionStatus::SetConnection(MPFEConnectionType* connection)
 
 void MPFEConnectionStatus::SetLobbyType(LOBBY_TYPE lobby_type)
 {
-	type = lobby_type;
+	LobbyType = lobby_type;
 	if (lobby_type == _LOBBY_TYPE_COUNT)
 	{
 		return;
 	}
 	DialogBoxBase::HideAll();
-	if (type != LOBBY_TYPE_INTERNET)
+	if (LobbyType != LOBBY_TYPE_INTERNET)
 	{
 		MPFEData::Data.Reset();
 		if (MPFEData::Data.Layer->Connect())
@@ -587,19 +590,19 @@ void MPFEConnectionStatus::LeaveLobbyScreen()
 	DialogBoxBase::HideAll();
 	MPFEData::Data.Layer->Disconnect();
 	MPFEChannelSelector::Instance.RemoveAllChannels();
-	if (type == LOBBY_TYPE_INTERNET)
+	if (LobbyType == LOBBY_TYPE_INTERNET)
 	{
 		MPFELogin::Instance.Show();
 		return;
 	}
-	type = _LOBBY_TYPE_COUNT;
+	LobbyType = _LOBBY_TYPE_COUNT;
 	MPFEFindGame::Instance.Show();
 }
 
 void MPFEConnectionStatus::LeaveLoginScreen()
 {
 	MPFEChooseConnection::AskedForIPAddress = false;
-	type = _LOBBY_TYPE_COUNT;
+	LobbyType = _LOBBY_TYPE_COUNT;
 	DialogBoxBase::HideAll();
 	if (Connection->Type == MPFE_CONNECTION_TYPE_LAN)
 	{
@@ -681,15 +684,15 @@ void MPFEConnectionStatus::StartGame()
 
 bool MPFEConnectionStatus::IsLanLobby()
 {
-	return type == LOBBY_TYPE_LAN;
+	return LobbyType == LOBBY_TYPE_LAN;
 }
 
 bool MPFEConnectionStatus::IsInternetLobby()
 {
-	return type == LOBBY_TYPE_INTERNET;
+	return LobbyType == LOBBY_TYPE_INTERNET;
 }
 
 bool MPFEConnectionStatus::IsInALobby()
 {
-	return type != _LOBBY_TYPE_COUNT;
+	return LobbyType != _LOBBY_TYPE_COUNT;
 }

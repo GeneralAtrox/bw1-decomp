@@ -927,6 +927,12 @@
 0x0062C15B call_rel32 0x004017F9  # MPFEClanDetails
 0x0062C6AB call_rel32 0x004017F9  # MPFEConditionMessages
 0x0062C6FB call_rel32 0x004017F9  # MPFEConditionMessages
+0x0062CDDB call_rel32 0x004017F9  # MPFEConnectionStatus
+0x0062CE2B call_rel32 0x004017F9  # MPFEConnectionStatus
+0x0062D1DB call_rel32 0x004017F9  # MPFEConnectionStatus
+0x0062D1EB call_rel32 0x004017F9  # MPFEConnectionStatus
+0x0062DABB call_rel32 0x004017F9  # MPFEConnectionStatus
+0x0062DADB call_rel32 0x004017F9  # MPFEConnectionStatus
 0x0062DB2B call_rel32 0x004017F9  # MPFECreatureDownload
 0x0062DB4B call_rel32 0x004017F9  # MPFECreatureDownload
 0x0062DFDB call_rel32 0x004017F9  # MPFEDatabase

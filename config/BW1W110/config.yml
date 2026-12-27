@@ -142,6 +142,9 @@ block_relocations:
 # The "dll" ending of LHInetWeather's "wininet.dll" strings reads as an address inside UR_Tornado's deleting destructor.
   - source: 0x00BE2BD4
   - source: 0x00BE2BE0
+# The L3D extensions in MPFEConnectionStatus's creature mesh filenames read as code addresses.
+  - source: 0x00BE3F80
+    end: 0x00BEB780
 # Utils' arctangent and sigmoid tables hold 16-bit and float values that read as addresses.
   - source: 0x00C1210C
     end: 0x00C123B8
