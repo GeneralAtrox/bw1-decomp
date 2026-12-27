@@ -27,6 +27,8 @@ const float ParallelTolerance = 0.005f;
 #include "Utils.h"
 #include <Lionhead/LH3DLib/development/LH3DFragMesh.h>
 
+#include "InterfaceCollideInline.h"
+
 // BW1W120 005d5e80 BW1M119 0136cb00
 bool32_t CheckMouseIntersection(Abode* abode);
 

@@ -26,6 +26,8 @@
 
 #include "Interface.h"
 
+#include "InterfaceCollideInline.h"
+
 // BW1W120 0054a770 BW1M119 0107d6c0
 void SetTurnOffMouseMove(bool turn_off);
 
