@@ -72,7 +72,7 @@ struct CreatureSpeedCopies
 	int           NumFrames;
 	int           MaxFrames;
 	bool32_t      Active;
-	int           LastFrame;
+	uint32_t      LastFrame;
 
 	// BW1WCI inlined BW1MCI119 0128c420
 	CreatureSpeedCopies()
@@ -299,7 +299,7 @@ public:
 #endif
 	bool32_t                IsBear;
 	int                     CurrentAnim;
-	float                   field_0x49a4;
+	float                   FightStrengthScale;
 	float                   field_0x49a8;
 	long                    CurrentFacialAction;
 	long                    RequestedFacialAction;
@@ -327,7 +327,7 @@ public:
 	float                   FightStamina;
 	float                   field_0x4ab0;
 	int                     field_0x4ab4;
-	int                     field_0x4ab8;
+	int                     AutoFightResumeTime;
 	int                     MaxFightQueueSize;
 	int                     FightQueueSize;
 	uint32_t                FightQueue[12];
@@ -335,7 +335,7 @@ public:
 	bool                    field_0x4b24;
 	uint8_t                 field_0x4b25[0x3];
 	MAGIC_TYPE              FightSpell;
-	int                     field_0x4b2c;
+	int                     FightCastTime;
 	int                     NumFightIntersections;
 	long                    FightIntersectionTypes[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
 	uint32_t                FightIntersectionAges[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
@@ -390,7 +390,7 @@ public:
 	int                     ReverseAnim;
 	bool32_t                UseLeftHand;
 	int                     field_0x5234;
-	int                     field_0x5238;
+	bool32_t                FinishActionRequested;
 	int                     field_0x523c;
 	float                   EventualHeading;
 	bool32_t                KickPositionValid;
@@ -402,7 +402,7 @@ public:
 	bool32_t                KissPositionsValid;
 	bool32_t                RemovePositionsValid;
 	bool32_t                FightPositionsValid;
-	int                     field_0x5268;
+	bool32_t                SnapshotOpportunity;
 	bool32_t                InHandInteraction;
 	bool32_t                SafeBufferSelector;
 	bool32_t                BoundingSphereValid;
@@ -627,7 +627,7 @@ public:
 	// BW1W120 00483160 BW1M119 011fd8f0
 	void* GetBoite();
 	// BW1W120 00483290 BW1M119 011fd380
-	void PlayASoundEffect(long param_1, long param_2, bool param_3);
+	void PlayASoundEffect(long sound_action, long action, bool generic);
 	// BW1W120 00483750 BW1M119 011fd310
 	bool32_t ReachedLookDestination();
 	// BW1W120 00483780 BW1M119 011fd1b0
@@ -662,9 +662,12 @@ public:
 	bool32_t StartSolitaryKissing();
 	// BW1W120 00484590 BW1M119 011fbb50
 	bool32_t StartKissing(LH3DCreature* other);
+#ifndef VERSION_BW1WCI
 	// BW1W120 004845f0 BW1M119 011fb9f0
 	bool32_t EndFighting();
-#ifdef VERSION_BW1WCI
+#else
+	// BW1WCI 0048faf0 BW1MCI119 01215f80
+	bool32_t EndFighting(bool32_t finish_action = false);
 	// BW1WCI 0049a0e0 BW1MCI119 012088f0
 	void StartFadeOutAntiVisualShield();
 	// BW1WCI 0049a030 BW1MCI119 01208a30
@@ -695,7 +698,7 @@ public:
 	}
 #endif
 	// BW1W120 004846e0 BW1M119 011fb8d0
-	bool32_t StartFightAction(long action, float param_2);
+	bool32_t StartFightAction(long action, float strength);
 	// BW1W120 00484790 BW1M119 011fb6e0
 	bool32_t StartFightRecoilAction(long action);
 	// BW1W120 00484830 BW1M119 011fb5f0
@@ -775,7 +778,7 @@ public:
 	// BW1W120 00489930 BW1M119 011f4d30
 	void ShuntFightQueue();
 	// BW1W120 00489a20 BW1M119 011f4ae0
-	void AddToFightQueue(unsigned long action, bool param_2);
+	void AddToFightQueue(unsigned long action, bool replace_queue);
 	// BW1W120 00489b90 BW1M119 011f4930
 	bool FightClickGround(LHPoint& pos, bool param_2);
 	// BW1W120 00489ce0 BW1M119 011f41b0
@@ -852,7 +855,7 @@ public:
 	// BW1W120 0048f5b0 BW1M119 011ed6f0
 	float CalculateRadius2D();
 	// BW1W120 0048f710 BW1M119 011ed600
-	void EndAnyActions(int param_1, int param_2);
+	void EndAnyActions(bool32_t stop_moving, bool32_t end_actions);
 	// BW1W120 0048f750 BW1M119 011ed590
 	void EndAnyAnimsRapidly();
 	// BW1W120 0048f7b0 BW1M119 011ed4e0
