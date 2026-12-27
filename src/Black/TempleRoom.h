@@ -22,6 +22,11 @@
 #define TEMPLE_ROOM_MAX_TEXT              7000
 #define TEMPLE_ROOM_NUMBER_CHAR_BASE      L'\xf8fe'
 
+#define TEMPLE_ROOM_SCROLL_TEXT_COLOUR 0xfff0
+#ifdef VERSION_BW1WCI
+#define TEMPLE_ROOM_SCROLL_TYKE_TEXT_COLOUR 0xffff
+#endif
+
 enum TempleRoomsEnum
 {
 	TEMPLE_ROOM_WORLD = 0x0,
