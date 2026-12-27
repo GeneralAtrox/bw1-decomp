@@ -82,6 +82,7 @@ class Trace:
     symbols: list = field(default_factory=list)
     nodes: list = field(default_factory=list)
     sites: dict = field(default_factory=dict)
+    late_start: int = None
 
     def sorted_nodes(self):
         return [node for node in self.nodes if node.before]
@@ -128,7 +129,10 @@ def parse(log):
             kind, _, src = map(hexint, args)
         elif tag == "@A":
             addr, number = map(hexint, args)
-            sym = Symbol(len(trace.symbols) + 1, number, kind, owner, source(src) if base_index is not None else 0, released.pop(addr, None))
+            if kind == 15 and trace.late_start is None:
+                trace.late_start = len(trace.nodes)
+            sym = Symbol(len(trace.symbols) + 1, number, kind, owner,
+                         source(src) if base_index is not None else 0, released.pop(addr, None))
             trace.symbols.append(sym)
             live[addr] = sym
             trace.events.append(("create", sym))

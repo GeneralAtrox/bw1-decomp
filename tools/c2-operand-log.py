@@ -18,9 +18,11 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 import c2_patch
+import cl6_paths
 import msvc_probe as mp
 from c2_operand_hooks import HOOKS, STRINGS
 from c2_operand_replay import replay
+from c2_operand_solve import explain
 from c2_operand_trace import demangle, parse, show
 from decomp_common import ROOT
 
@@ -44,7 +46,14 @@ def compile_logged(unit, variant):
     c2_patch.patch_c2(ROOT / c2_patch.CLANG, compiler.parent / "c2.dll", cc / "c2.dll", HOOKS, STRINGS)
     stem = Path(variant or source).stem
     obj = f"{WORK}/{stem}.obj"
-    cmd = mp.retarget(argv, source, variant or source, obj)
+    # Mapping the whole variant directory would hide neighbouring headers.
+    mapping = cl6_paths.launcher_map(argv)
+    if variant and mapping:
+        cmd = mp.retarget(argv, source, source, obj)
+        original = cl6_paths.to_original(mapping, cl6_paths.windows_path(ROOT / source))
+        cmd = cl6_paths.with_pairs(cmd, [(cl6_paths.windows_path(ROOT / variant), original)])
+    else:
+        cmd = mp.retarget(argv, source, variant or source, obj)
     cmd[index] = str(cc / "cl.exe")
     cmd += ["/FAc", f"/Fa{WORK}/{stem}.asm"]
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=120)
@@ -65,9 +74,18 @@ def main():
     ap.add_argument("--raw", action="store_true", help="show decorated function names")
     ap.add_argument("--all", action="store_true", help="include functions without sorts in summary")
     ap.add_argument("--log", type=Path, help="read an existing .log instead of compiling")
+    ap.add_argument("--explain", action="store_true", help="solve target x87 rows, --all includes matches")
+    ap.add_argument("--point", action="append", default=[], help="shift before creation INDEX[:POOL], repeatable")
+    ap.add_argument("--radius", type=int, default=32, help="maximum absolute shift per point")
+    ap.add_argument("--joint", action="store_true", help="combine explicit points")
     args = ap.parse_args()
+    if args.explain and not args.function:
+        ap.error("--explain requires -f")
 
     if args.log:
+        obj = args.log.with_suffix(".obj")
+        if args.explain:
+            unit = mp.unit_for(source=args.source, unit=args.unit)
         log = args.log.read_text(encoding="utf-8")
     else:
         unit = mp.unit_for(source=args.source, unit=args.unit)
@@ -84,7 +102,10 @@ def main():
             print(f"{trace.name if args.raw else name}  {len(trace.symbols)} symbols, "
                   f"{len(trace.sorted_nodes())} sorts")
         if args.function:
-            show(trace)
+            if args.explain:
+                explain(trace, obj, ROOT / unit["target_path"], args)
+            else:
+                show(trace)
     if not found:
         raise ValueError("no matching function in operand log")
 

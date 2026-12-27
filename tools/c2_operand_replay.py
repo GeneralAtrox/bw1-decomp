@@ -79,12 +79,12 @@ def combined(node, values):
     return ((height & 255) << 24) | ((size & 255) << 16) | (h & 65535)
 
 
-def replay(trace, numbers=None):
+def replay(trace, numbers=None, nodes=None):
     check = numbers is None
     if check:
         numbers = allocate(trace)
     weights, orders = {}, {}
-    for node in trace.nodes:
+    for node in trace.nodes if nodes is None else nodes:
         items = {a.addr: leaf(a, numbers, weights) for a in node.operands}
         original = [a.addr for a in node.operands]
         order = sorted(node.before, key=items.get, reverse=True) if node.before else original
