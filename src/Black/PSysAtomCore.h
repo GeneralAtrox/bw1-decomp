@@ -16,6 +16,7 @@
 #include "PSysAnimInfo.h"         /* For class PSysAnimInfo */
 #include "PSysBase.h"             /* For struct PSysBase */
 #include "PSysModifiers.h"        /* For struct BaseAtomModifierData, struct BaseCollectionModifierData */
+#include "PSysSound.h"            /* For class PSysSound, class PSysSoundAction */
 
 // Forward Declares
 
@@ -27,8 +28,6 @@ class DrawOffset;
 class GameOSFile;
 class GameThing;
 class PSysManager;
-class PSysSound;
-class PSysSoundAction;
 class RenderParticle;
 
 class AtomCollection : public PSysBase
@@ -74,6 +73,8 @@ public:
 
 	// BW1W120 00674830 BW1M119 013eaf30
 	AtomCollection();
+	// BW1W120 006748b0 BW1M119 0109b230
+	AtomCollection(AtomCore* parent, PSysManager* manager, long group);
 
 	// Static methods
 
@@ -90,10 +91,18 @@ public:
 	const LHPoint* GetCurrentParentVel();
 	// BW1W120 00674b10 BW1M119 013eaa50
 	void GetCurrentParentPosInLocals(LHPoint* pos);
+	// BW1W120 00674b80 BW1M119 null
+	void GetCurrentParentPosInGlobals(LHPoint* pos);
 	// BW1W120 006751d0 BW1M119 013e8b70
 	void LocalToGlobal(LHPoint* pos) const;
+	// BW1W120 006752d0 BW1M119 inlined
+	void LocalToGlobal(LHMatrix* matrix) const;
+	// BW1W120 00675330 BW1M119 null
+	void GlobalToLocal(LHMatrix* matrix) const;
 	// BW1W120 00675410 BW1M119 0101bd00
 	void GlobalToLocal(LHPoint* pos) const;
+	// BW1W120 00674bd0 BW1M119 inlined
+	void AddToAtomList(AtomCore* core);
 	// BW1W120 00674c00 BW1M119 01014d10
 	void DeleteFromAtomList(AtomCore* core);
 	// BW1W120 00674c60 BW1M119 01075e70
@@ -108,6 +117,8 @@ public:
 	bool IsInGlobalCoords() { return InGlobalCoords; }
 	// BW1W120 00674a30 BW1M119 013eabc0
 	void SetParentAtom(AtomCore* parent);
+	// BW1W120 00674ab0 BW1M119 inlined
+	void AddGroupModifiers(long group);
 	// BW1W120 006798b0 BW1M119 01054310
 	void DoDrawLoopDrawing(float interpolation);
 	// BW1W120 006751a0 BW1M119 010544a0
@@ -116,10 +127,18 @@ public:
 	bool IsThereAModifierOfType(long flags);
 	// BW1W120 00674970 BW1M119 inlined
 	void Init();
+	// BW1W120 00674df0 BW1M119 inlined
+	long CountModifiersOfType(long flags);
+	// BW1W120 00674ef0 BW1M119 inlined
+	void AddModifier(const AtomCollectionModifier* modifier);
+	// BW1W120 00674f30 BW1M119 inlined
+	void RecursiveAddModifier(long group, const AtomCollectionModifier* modifier);
+	// BW1W120 00675090 BW1M119 inlined
+	void RecursiveRemoveAllModifiers(long group, long flags);
 	// BW1W120 00674f80 BW1M119 013e9a90
 	void RecursiveMoveAllGlobalAtomsBy(const LHPoint& offset);
 	// BW1W120 00675010 BW1M119 inlined
-	void RemoveAllModifiers();
+	void RemoveAllModifiers(long flags = -1);
 	// BW1W120 006750e0 BW1M119 01054130
 	void ApplyModifiers();
 
@@ -228,6 +247,8 @@ public:
 
 	// BW1W120 006737f0 BW1M119 01080a00
 	static AtomCore* Create();
+	// BW1W120 006737e0 BW1M119 013ed4c0
+	static void OnClearMap();
 
 	// Non-virtual methods
 
@@ -235,12 +256,22 @@ public:
 	void CompLocalMatrix(LHMatrix* matrix) const;
 	// BW1W120 00673ea0 BW1M119 01054540
 	void CalculateDrawPos(const CalculateDrawPosInfo* parent_info);
+	// BW1W120 inlined BW1M119 01054cd0
+	GJDoubleLinkList<AtomCollection>& GetSubCollections() { return SubCollections; }
+	// BW1W120 inlined BW1M119 inlined
+	void InsertSubCollection(AtomCollection* collection) { SubCollections.InsertIntoList(collection); }
 	// BW1W120 00673b20 BW1M119 01094520
 	void DeleteSubCollections();
 	// BW1W120 00673ca0 BW1M119 013ecfc0
 	long GetIndexInCollection();
-	// BW1W120 00673d20 BW1M119 010899a0
+	// BW1W120 00673d20 BW1M119 inlined
+	void LocalToGlobal(LHMatrix* matrix) const;
+	// BW1W120 00673d60 BW1M119 null
+	void GlobalToLocal(LHMatrix* matrix) const;
+	// BW1W120 006744b0 BW1M119 010899a0
 	void PostMultTransToTop(LHMatrix* matrix) const;
+	// BW1W120 inlined BW1M119 013eb420
+	bool32_t GetTransmitsTransform() const { return Collection->TransmitsTransform; }
 	// BW1W120 00673af0 BW1M119 013ed2e0
 	void SetDrawOffset(DrawOffset* offset);
 	// BW1W120 00673b70 BW1M119 0108aa60
@@ -249,6 +280,8 @@ public:
 	void AddSubCollection(long group);
 	// BW1W120 00673bd0 BW1M119 013ed0b0
 	void MoveToBaseGroup(long group);
+	// BW1W120 00673c00 BW1M119 inlined
+	void MoveToCollection(AtomCollection* collection);
 	// BW1W120 00673cc0 BW1M119 0103a160
 	float GetAtomAge() const;
 	// BW1W120 00673ce0 BW1M119 01027290
@@ -288,10 +321,18 @@ public:
 	void GetLastGlobalMovement(LHPoint* movement) const;
 	// BW1W120 00674500 BW1M119 013eb270
 	void StopSound(PSysSound* sound);
+	// BW1W120 inlined BW1M119 inlined
+	void DetachSound(PSysSound* sound)
+	{
+		sound->Core = NULL;
+		Sounds.RemoveFromList(sound);
+	}
 	// BW1W120 00674550 BW1M119 013eb210
 	PSysSound* GetSoundOfAction(long action);
 	// BW1W120 00674570 BW1M119 013eb150
 	bool HasActiveSoundOfAction(long action);
+	// BW1W120 006745b0 BW1M119 null
+	bool HasActiveSound();
 	// BW1W120 006745d0 BW1M119 0109f6c0
 	void StartSound(const PSysSoundAction& action);
 	// BW1W120 006747e0 BW1M119 013eb080
@@ -367,21 +408,5 @@ static_assert(offsetof(AtomCore, DrawPosInfo) == 0x98, "Data member is at wrong 
 static_assert(offsetof(AtomCore, AnimInfo) == 0x110, "Data member is at wrong offset");
 static_assert(offsetof(AtomCore, Collection) == 0x120, "Data member is at wrong offset");
 static_assert(sizeof(AtomCore) == 0x130, "Data type is of wrong size");
-
-inline void AtomCollection::SetParentAtom(AtomCore* parent)
-{
-	ParentAtom = parent;
-	if (parent != NULL)
-	{
-		parent->SubCollections.InsertIntoList(this);
-	}
-	for (AtomCore* atom = parent; atom != NULL; atom = atom->GetParentAtom())
-	{
-		if (atom->Collection->TransmitsTransform)
-		{
-			InGlobalCoords = false;
-		}
-	}
-}
 
 #endif /* BW1_DECOMP_P_SYS_ATOM_CORE_INCLUDED_H */

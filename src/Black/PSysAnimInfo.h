@@ -10,6 +10,9 @@
 class PSysAnimInfo
 {
 public:
+	// BW1W120 inlined BW1M119 inlined
+	PSysAnimInfo() : FrameRate(1.0f), FrameCount(1), Loop(false), LoopAnim(false) {}
+
 	float FrameRate;  /* 0x0 */
 	int   FrameCount; /* 0x4: signed conversion and wraparound in CalculateDrawPos */
 	bool  Loop;       /* 0x8 */
