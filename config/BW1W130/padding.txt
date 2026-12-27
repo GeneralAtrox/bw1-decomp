@@ -2931,6 +2931,29 @@
 0x005D0747 copy_run 0x005D06C7  # HelpText
 0x005D0773 jmp_run 0x005D0747  # HelpText
 0x005D07B1 jmp_run 0x005D0773  # HelpText
+0x005D0883 copy_run 0x005D07B1  # Influence
+0x005D09D3 jmp_run 0x005D0883  # Influence
+0x005D0BAA call_filler 0x004034F9 0xC3  # Influence
+0x005D0C09 copy_run 0x005D0BAA  # Influence
+0x005D0C3A call_filler 0x004034F9 0xFF  # Influence
+0x005D0C93 jmp_run 0x005D0C3A  # Influence
+0x005D0E67 copy_run 0x005D0C93  # Influence
+0x005D0F08 copy_run 0x005D0E67  # Influence
+0x005D0FA4 copy_run 0x005D0F08  # Influence
+0x005D1049 copy_run 0x005D0FA4  # Influence
+0x005D10A6 copy_run 0x005D1049  # Influence
+0x005D1105 copy_run 0x005D10A6  # Influence
+0x005D1131 jmp_run 0x005D1105  # Influence
+0x005D1177 jmp_run 0x005D1131  # Influence
+0x005D11B7 jmp_run 0x005D1177  # Influence
+0x005D120A call_filler 0x004034F9 0xC3  # Influence
+0x005D12FA call_filler 0x004034F9 0xFF  # Influence
+0x005D1336 jmp_run 0x005D12FA  # Influence
+0x005D1372 jmp_run 0x005D1332  # Influence
+0x005D13A7 copy_run 0x005D1372  # Influence
+0x005D1406 copy_run 0x005D13A7  # Influence
+0x005D14EA copy_run 0x005D1406  # Influence
+0x005D15B5 jmp_run 0x005D14E3  # Influence
 0x005D80D3 jmp_run 0x005D8076  # InterfaceActionStates
 0x005D80FB jmp_run 0x005D80D3  # InterfaceActionStates
 0x005D8129 copy_run 0x005D80FB  # InterfaceActionStates

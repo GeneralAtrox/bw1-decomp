@@ -18,22 +18,20 @@
 #include "Utils.h"
 #include "VirtualInfluence.h"
 
+#ifndef VERSION_BW1W100
 // BW1W120 005cd4f0 BW1M119 null
 float CalculateHighestOtherPlayerInfluence(const MapCoords& coords, GPlayer* player);
 // BW1W120 005cd600 BW1M119 null
 float CalculateInfluenceLead(const MapCoords& coords, GPlayer* player);
 // BW1W120 005cd6c0 BW1M119 null
 void FindPosOutsideInfluence(MapCoords* found, const MapCoords& coords, GPlayer* player);
+// BW1W120 005cd980 BW1M119 null
+void fn_005CD980();
 // BW1W120 005cda10 BW1M119 null
 void RemoveRingsInInfluence(const MapCoords& coords);
+#endif
 
 GInfluenceInfo GInfluenceInfo::Info;
-
-GBaseInfo* GInfluenceInfo::GetBaseInfo(uint32_t& info_count)
-{
-	info_count = 0;
-	return NULL;
-}
 
 float Influence::CalculatePlayerInfluence(const MapCoords& pos, GPlayer* player, int unused, INFL_CALC_TYPE type,
                                           bool32_t include_allies)
@@ -72,7 +70,7 @@ float Influence::CalculatePlayerRawInfluence(const MapCoords& coords, GPlayer* p
 	}
 	if (GGame::g_game->IsMultiplayerGame() && player->citadel.Get() == NULL)
 	{
-		return 0.0f;
+		return influence;
 	}
 	if (GGame::g_game->Gathering || player->InfiniteInfluence != 0)
 	{
@@ -88,31 +86,32 @@ float Influence::CalculatePlayerRawInfluence(const MapCoords& coords, GPlayer* p
 	}
 	LHPoint point;
 	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
-	if (!CameraExclusion::InsideInclusion(point, LHPoint(1.0f, 0.0f, 0.0f), NULL, NULL))
+	if (CameraExclusion::InsideInclusion(point, LHPoint(1.0f, 0.0f, 0.0f), NULL, NULL))
+	{
+		FOREACH_LH_LIST_HEAD_SAFE(InfluenceRing, ring, GGame::g_game->GameLists.InfluenceRingList)
+		{
+			GameThingWithPos* thing = ring->GetThing();
+			if (thing == NULL || (thing->Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE) == 0)
+			{
+				if (ring->Anti)
+				{
+					if (ring->GetPlayer() == player && ring->IsInInfluence(coords))
+					{
+						return 0.0f;
+					}
+				}
+				else
+				{
+					influence += ring->CalculateInfluence(coords, player, unused);
+				}
+			}
+		}
+		CLAMP(influence, -1.0f, 1.0f);
+	}
+	else
 	{
 		return 0.0f;
 	}
-	for (InfluenceRing* ring = GGame::g_game->GameLists.InfluenceRingList.Get(); ring != NULL;)
-	{
-		InfluenceRing*    next = ring->next.Get();
-		GameThingWithPos* thing = ring->GetThing();
-		if (thing == NULL || (thing->Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE) == 0)
-		{
-			if (ring->Anti)
-			{
-				if (ring->GetPlayer() == player && ring->IsInInfluence(coords))
-				{
-					return 0.0f;
-				}
-			}
-			else
-			{
-				influence += ring->CalculateInfluence(coords, player, unused);
-			}
-		}
-		ring = next;
-	}
-	CLAMP(influence, -1.0f, 1.0f);
 	return influence;
 }
 
@@ -149,6 +148,7 @@ bool32_t Influence::IsInAntiInfluence(const MapCoords& coords, GPlayer* player)
 	return false;
 }
 
+#ifndef VERSION_BW1W100
 float CalculateHighestOtherPlayerInfluence(const MapCoords& coords, GPlayer* player)
 {
 	float highest = 0.0f;
@@ -163,6 +163,7 @@ float CalculateHighestOtherPlayerInfluence(const MapCoords& coords, GPlayer* pla
 	}
 	return highest;
 }
+#endif
 
 float Influence::CalculateInfluenceOnRange(float distance, float radius, int unused)
 {
@@ -184,11 +185,13 @@ float Influence::CalculateInfluenceOnRange(float distance, float radius, int unu
 	return 0.0f;
 }
 
+#ifndef VERSION_BW1W100
 float CalculateInfluenceLead(const MapCoords& coords, GPlayer* player)
 {
 	return Influence::CalculatePlayerInfluence(coords, player, 0, INFL_CALC_TYPE_DEFAULT, true) -
 	       CalculateHighestOtherPlayerInfluence(coords, player);
 }
+#endif
 
 GPlayer* Influence::CalculateMostInfluentialPlayer(const MapCoords& pos, float* influence)
 {
@@ -211,6 +214,7 @@ GPlayer* Influence::CalculateMostInfluentialPlayer(const MapCoords& pos, float* 
 	return mostInfluential;
 }
 
+#ifndef VERSION_BW1W100
 void FindPosOutsideInfluence(MapCoords* found, const MapCoords& coords, GPlayer* player)
 {
 	MapCoords pos = coords;
@@ -232,28 +236,29 @@ void FindPosOutsideInfluence(MapCoords* found, const MapCoords& coords, GPlayer*
 		}
 	}
 }
+#endif
 
-InfluenceRing::InfluenceRing(const MapCoords& coords, GPlayer* player, float radius, int anti)
+InfluenceRing::InfluenceRing(const MapCoords& coords, GPlayer* player, float radius, bool32_t anti)
 {
 	SetThing(NULL);
-	Pos = coords;
-	this->player = player;
+	SetPos(coords);
+	SetPlayer(player);
 	Influence = radius;
 	GGame::g_game->GameLists.InfluenceRingList.AddToFirst(this);
 	Anti = anti;
 }
 
-InfluenceRing::InfluenceRing(GameThingWithPos* thing, GPlayer* player, float radius, int anti)
+InfluenceRing::InfluenceRing(GameThingWithPos* thing, GPlayer* player, float radius, bool32_t anti)
 {
 	SetThing(thing);
-	Pos = thing->Pos;
-	this->player = player;
+	SetPos(thing->Pos);
+	SetPlayer(player);
 	Influence = radius;
 	GGame::g_game->GameLists.InfluenceRingList.AddToFirst(this);
 	Anti = anti;
 }
 
-void InfluenceRing::ToBeDeleted(int delete_now)
+void InfluenceRing::ToBeDeleted(bool32_t delete_now)
 {
 	GGame::g_game->GameLists.InfluenceRingList.Remove(this);
 	GameThingWithPos::ToBeDeleted(delete_now);
@@ -281,21 +286,25 @@ void InfluenceRing::SetThing(GameThingWithPos* thing)
 	}
 	else
 	{
-		info.AddressOffset = 0;
-		info.UniqueId = 0;
+		info.Clear();
 	}
 }
 
-InfluenceRing* InfluenceRing::Create(GameThingWithPos* thing, GPlayer* player, float radius, int anti)
+#ifndef VERSION_BW1W100
+void fn_005CD980() {}
+#endif
+
+InfluenceRing* InfluenceRing::Create(GameThingWithPos* thing, GPlayer* player, float radius, bool32_t anti)
 {
 	return NEW(400) InfluenceRing(thing, player, radius, anti);
 }
 
-InfluenceRing* InfluenceRing::Create(const MapCoords& coords, GPlayer* player, float radius, int anti)
+InfluenceRing* InfluenceRing::Create(const MapCoords& coords, GPlayer* player, float radius, bool32_t anti)
 {
 	return NEW(410) InfluenceRing(coords, player, radius, anti);
 }
 
+#ifndef VERSION_BW1W100
 void RemoveRingsInInfluence(const MapCoords& coords)
 {
 	InfluenceRing* ring = GGame::g_game->GameLists.InfluenceRingList.Get();
@@ -309,10 +318,13 @@ void RemoveRingsInInfluence(const MapCoords& coords)
 		ring = next;
 	}
 }
+#endif
 
 bool32_t InfluenceRing::IsInInfluence(const MapCoords& coords) const
 {
-	return GUtils::GetDistanceInMetres(Pos, coords) <= Influence;
+	float distance = GUtils::GetDistanceInMetres(Pos, coords);
+	float radius = Influence;
+	return distance <= radius;
 }
 
 bool32_t InfluenceRing::SaveObject(LHOSFile& file, const MapCoords& coords)
@@ -339,6 +351,7 @@ void InfluenceRing::UpdateInfluence(float influence)
 	Influence = influence;
 }
 
+#ifndef VERSION_BW1W100
 bool32_t InfluenceRing::CheckThing()
 {
 	if (info.IsClear() || info.IsValid())
@@ -348,6 +361,24 @@ bool32_t InfluenceRing::CheckThing()
 	ToBeDeleted(false);
 	return false;
 }
+#endif
+
+#ifdef VERSION_BW1WCI
+bool32_t InfluenceRing::HasInflenceRing(GameThingWithPos* thing)
+{
+	InfluenceRing* ring = GGame::g_game->GameLists.InfluenceRingList.Get();
+	while (ring != NULL)
+	{
+		InfluenceRing* next = GGame::g_game->GameLists.InfluenceRingList.GetNext(ring);
+		if (ring->GetThing() == thing && !ring->Anti)
+		{
+			return true;
+		}
+		ring = next;
+	}
+	return false;
+}
+#endif
 
 void InfluenceRing::ProcessRings()
 {

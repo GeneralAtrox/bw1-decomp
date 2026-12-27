@@ -43,12 +43,16 @@ public:
 class InfluenceRing : public GameThingWithPos
 {
 public:
+#ifdef VERSION_BW1WCI
+	// BW1WCI 005e3010 BW1MCI119 01118580
+	static bool32_t HasInflenceRing(GameThingWithPos* thing);
+#endif
 	// BW1W120 005cdb90 BW1M119 0105c050
 	static void ProcessRings();
 	// BW1W120 005cd9d0 BW1M119 01105ad0
-	static InfluenceRing* Create(const MapCoords& coords, GPlayer* player, float radius, int anti);
+	static InfluenceRing* Create(const MapCoords& coords, GPlayer* player, float radius, bool32_t anti);
 	// BW1W120 005cd990 BW1M119 01105bb0
-	static InfluenceRing* Create(GameThingWithPos* thing, GPlayer* player, float radius, int anti);
+	static InfluenceRing* Create(GameThingWithPos* thing, GPlayer* player, float radius, bool32_t anti);
 	// BW1W120 005cda60 BW1M119 01035970
 	bool32_t IsInInfluence(const MapCoords& coords) const;
 	// BW1W120 005cdc00 BW1M119 010442b0
@@ -57,8 +61,10 @@ public:
 	void SetThing(GameThingWithPos* thing);
 	// BW1W120 005cdbd0 BW1M119 inlined
 	GameThingWithPos* GetThing();
+#ifndef VERSION_BW1W100
 	// BW1W120 005cdb50 BW1M119 inlined
 	bool32_t CheckThing();
+#endif
 	// BW1W120 005cdb40 BW1M119 01105890
 	void UpdateInfluence(float influence);
 
@@ -71,11 +77,11 @@ public:
 	// Override methods
 
 	// BW1W120 005cd8a0 BW1M119 01105da0
-	virtual void ToBeDeleted(int delete_now);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 0055ec40 BW1M119 010467f0
 	virtual GPlayer* GetPlayer() { return player.Get(); }
 	// BW1W120 0055ec10 BW1M119 01104f10
-	virtual void SetPlayer(GPlayer* new_player) { player = new_player; }
+	virtual void SetPlayer(GPlayer* new_player) { player.Set(new_player); }
 	// BW1W120 0055ec60 BW1M119 011050f0
 	virtual char* GetDebugText() { return "InfluenceRing:"; }
 	// BW1W120 005cdd40 BW1M119 01105130
@@ -98,9 +104,9 @@ public:
 	// BW1W120 inlined BW1M119 inlined
 	InfluenceRing() {}
 	// BW1W120 005cd760 BW1M119 011061e0
-	InfluenceRing(const MapCoords& coords, GPlayer* player, float radius, int anti);
+	InfluenceRing(const MapCoords& coords, GPlayer* player, float radius, bool32_t anti);
 	// BW1W120 005cd800 BW1M119 01105fd0
-	InfluenceRing(GameThingWithPos* thing, GPlayer* player, float radius, int anti);
+	InfluenceRing(GameThingWithPos* thing, GPlayer* player, float radius, bool32_t anti);
 	// BW1W120 005cd900 BW1M119 01046830
 	float CalculateInfluence(const MapCoords& coords, GPlayer* player, int unused);
 

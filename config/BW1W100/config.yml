@@ -2446,6 +2446,9 @@ add_relocations:
   - source: 0x00873BD4
     type: x86_abs32
     target: '??_ESetInitialRandomOrientations@@UAEPAXI@Z'
+  - source: 0x008D11DC
+    type: x86_abs32
+    target: '?GetBaseInfo@TownCreatureInfo@@UAEPAVGBaseInfo@@AAI@Z'
   - source: 0x008D4F90
     type: x86_abs32
     target: '?UpdateKeyboard@SubOptionEntryButton@@UAEHW4LH_KEY@@G@Z'

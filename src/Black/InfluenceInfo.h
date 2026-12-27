@@ -24,7 +24,11 @@ public:
 	// Override methods
 
 	// BW1W120 005cd110 BW1M119 011071a0
-	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count)
+	{
+		info_count = 0;
+		return NULL;
+	}
 
 	// TODO(#377): The original declared this class in Influence.h.
 	// Out of line: LoadBinary at 0042f700, Load at 0042f6b0.
