@@ -95,6 +95,8 @@ block_relocations:
   - source: 0x008FCC10
   - source: 0x008FE1D4
   - source: 0x008FE778
+  - source: 0x008FEDC8
+  - source: 0x008FF788
   - source: 0x00906550
   - source: 0x00906568
   - source: 0x0090676C

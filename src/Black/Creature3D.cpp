@@ -2,6 +2,7 @@
 #include "CreatureAttitudeConstants.h"
 #include "Creature3D.h"
 
+#include <d3dtypes.h>
 #include <math.h>    /* For sin, cos */
 #include <windows.h> /* For min */
 #include <string.h>  /* For memcpy, memset, strcpy */
@@ -512,7 +513,7 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 		EyeNormalOffset[i] = 0;
 		if (i < 2)
 		{
-			field_0x5538[i].SetPosition(LHPoint(0.0f, 0.0f, 1.0f));
+			EyeLookDirection[i].SetPosition(LHPoint(0.0f, 0.0f, 1.0f));
 		}
 		if (i < 3)
 		{
@@ -667,15 +668,17 @@ void LH3DCreature::SetAnimTime(long anim, long time)
 		Morphable::SetAnimTime(C_DESTROY_BACK_LEFT, time);
 		break;
 	case C_DANCE_A:
-		for (i = 0; i < 7; i++)
+		for (i = 0; i < (int)ARRAY_SIZE(DanceAnimSpeeds); i++)
 		{
 			Morphable::SetAnimTime(C_DANCE_A + i, time * DanceAnimSpeeds[i]);
 		}
 		break;
+	case C_OBJECT_REMOVE_EAT:
+		Morphable::SetAnimTime(anim, time);
+		break;
 	case C_OBJECT_REMOVE_DISCARD:
 		Morphable::SetAnimTime(anim, time);
 		break;
-	case C_OBJECT_REMOVE_EAT:
 	case C_OBJECT_REMOVE_PUT_DOWN:
 		Morphable::SetAnimTime(anim, time);
 		break;
@@ -1387,23 +1390,20 @@ bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* o
 	{
 		return false;
 	}
-	// The count is cached before the loop (the target stores it before i = 0).
 	int numSubmeshes = mesh->SubmeshCount;
 	for (int i = 0; i < numSubmeshes; i++)
 	{
 		LH3DSubMesh* submesh = mesh->submeshes[i];
 		if (submesh->Lod & LH3D_MESH_LOD_NEAR)
 		{
-			// TODO: NumPrimitives is compared signed (jl here, cmpw on Mac); its uint32_t declaration is probably wrong.
 			for (int j = 0; j < (int)submesh->NumPrimitives; j++)
 			{
 				LH3DPrimitive* primitive = submesh->primitives_[j];
 				LH3DVertex*    vertex = primitive->Vertices;
 				for (int k = 0; k < primitive->NumVertices; k++)
 				{
-					// TODO: 97.2%: the target multiplies y, x, z in each row of the inlined transform, we multiply x, z, y.
-					// Unused LHPoint locals cycle the x87 order, so this is a cl6 tie-break, not a source difference.
-					LHPoint point = matrix * vertex->position;
+					LHPoint point;
+					matrix.TransformPoint(point, vertex->position);
 					if (point.GetDistanceSq(pos) < radiusSq)
 					{
 						return true;
@@ -4327,8 +4327,6 @@ void LH3DCreature::DoKickingAction()
 					sound[1] = 0;
 					sound[2] = IMPACT_SOUND_HITTER_TREE_RUSTLE;
 					sound[3] = 0;
-					// Original bug, kept here and in the two branches below: the event goes into sound[3] instead of
-					// sound[4] (the Mac stores sound[3] twice too).
 					sound[3] = IMPACT_SOUND_EVENT_KICK;
 					GGlobal::Global.audio->SamplePlayAnimEffect(
 						ActionObject, distance, sound, 0, GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 0,
@@ -4377,18 +4375,12 @@ void LH3DCreature::DoKickingAction()
 						kickPos.y = altitude;
 					}
 					float heightAbove = kickPos.y - altitude;
-					if (heightAbove > 0.25f * GetStandingHeight())
-					{
-						heightAbove = 0.25f * GetStandingHeight();
-					}
+					float radius = 0.25f * GetStandingHeight();
+					heightAbove = min(radius, heightAbove);
 					float   angle = HALF_PI_F * randomAngle + Heading;
 					LHPoint velocity2(2.0f * (float)sin(angle), 0.0f, 2.0f * -(float)cos(angle));
-					float   radius = 0.25f * GetStandingHeight();
 					float   abodeRadius = 0.6f * abode->Get2DRadius();
-					if (radius > abodeRadius)
-					{
-						radius = abodeRadius;
-					}
+					radius = min(abodeRadius, radius);
 					kickPos.y = heightAbove * randomHeight1 + altitude;
 					abode->DestructionMesh->Impact(&kickPos, &velocity, radius, abode);
 					kickPos.y = heightAbove * randomHeight2 + altitude;
@@ -4855,7 +4847,7 @@ bool32_t LH3DCreature::IsRecoiling()
 	return false;
 }
 
-void LH3DCreature::AttemptAttack(long action, float param_2)
+void LH3DCreature::AttemptAttack(long action, float strength)
 {
 	if (MoveState != LH3D_CREATURE_STATE_FIGHT_MAIN && MoveState != LH3D_CREATURE_STATE_BLOCK &&
 	    MoveState != LH3D_CREATURE_STATE_DEAD)
@@ -4906,10 +4898,10 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 	dir.ScaleToSize(1.0f);
 	LHMatrix matrix;
 	GetPositionMatrix(&matrix);
-	int hits[12];
+	int hits[ARRAY_SIZE(AttackPositions)];
 	int numHits = 0;
 	int i;
-	for (i = 0; i < 12; i++)
+	for (i = 0; i < (int)ARRAY_SIZE(AttackPositions); i++)
 	{
 		hits[i] = 0;
 	}
@@ -4917,12 +4909,11 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 	LHPoint up(0.0f, 1.0f, 0.0f);
 	float   stepLength = (reach + reach) / 10.0f;
 	LHPoint side = up ^ dir;
-	// TODO: the target squares x, y and z from FPU-stack copies (x first); every spelling tried here squares z first.
-	side *= InverseSquareRoot(side * side);
+	side *= InverseSquareRoot(side.GetSquareNorm());
 	LHPoint     step = side * stepLength;
 	CollideBox* boite = (CollideBox*)FightCreature->GetBoite();
-	float       distances[12];
-	for (i = 0; i < 12; i++)
+	float       distances[ARRAY_SIZE(AttackPositions)];
+	for (i = 0; i < (int)ARRAY_SIZE(AttackPositions); i++)
 	{
 		long anim = i + C_FIGHT_ATTACK_HIGH;
 		if (anim != C_FIGHT_ATTACK_SPECIAL && GetAnim(anim, 0))
@@ -4938,7 +4929,7 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 				{
 					LHPoint impact;
 					LHPoint normal;
-					if (boite->GetImpactPoint(FightCreature->GetMesh(), sample, dir, impact, normal))
+					if (boite->GetNearestImpactPoint(FightCreature->GetMesh(), sample, dir, impact, normal))
 					{
 						float distance = (impact - attackPos).DotProductInline(dir);
 						distances[i] = min(distances[i], distance);
@@ -4978,7 +4969,7 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 		{
 			offset = stepForward * k;
 		}
-		for (int j = 0; j < 12; j++)
+		for (int j = 0; j < (int)ARRAY_SIZE(AttackPositions); j++)
 		{
 			if (hits[j])
 			{
@@ -5024,7 +5015,7 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 	else
 	{
 		FightMove = bestAttack + C_FIGHT_ATTACK_HIGH;
-		StartFightAction(FightMove, param_2);
+		StartFightAction(FightMove, strength);
 		ShuntFightQueue();
 	}
 }
@@ -6317,15 +6308,14 @@ void LH3DCreature::GetRelativePosition(LHPoint& pos, LHPoint* result)
 	result->Set(offset);
 }
 
-void LH3DCreature::Unknown48db40(Object* object, LHPoint* result, long state)
+#ifndef VERSION_BW1W100
+void LH3DCreature::GetBlendedActionOffset(Object* object, LHPoint* result, long state)
 {
 	result->SetNull();
-	// The target multiplies by a 3.0f constant (0x8cf194) that is not the shared `3.0f` literal (0x8c2c50, also
-	// used elsewhere in this file); dividing by the folded 1/3 gives the reciprocal-named __real@4@4000bfffffa000003000.
 	float    maxSize = Size1 / (1.0f / 3.0f);
 	LHPoint* positions = state == LH3D_CREATURE_STATE_PICKING_UP ? PickUpPositions : DestructionPositions;
 	LHPoint  scaled[4];
-	for (int i = 0; i < 4; i++)
+	for (int i = 0; i < (int)ARRAY_SIZE(scaled); i++)
 	{
 		scaled[i] = positions[i] * Size2;
 		result->z += scaled[i].z * 0.25f;
@@ -6340,6 +6330,7 @@ void LH3DCreature::Unknown48db40(Object* object, LHPoint* result, long state)
 		}
 	}
 }
+#endif
 
 void LH3DCreature::GetMultipliers(float* back_blend, float* front_blend, float* depth_blend, LHPoint& pos, long state,
                                   int mirror)
@@ -6461,7 +6452,7 @@ void LH3DCreature::DrawNow()
 	switch (DrawMode)
 	{
 	case LH3D_CREATURE_DRAW_MODE_NORMAL: {
-		Unknown48f550();
+		DrawHeldObject();
 		DynamicShadow->AddDrawing();
 		selected = LH3DObject::g_last_selected_box;
 		if (creature && creature->GetFireEffect())
@@ -6471,14 +6462,14 @@ void LH3DCreature::DrawNow()
 		if (!eyeball)
 		{
 			eyeball = LH3DObject::Create(LH3DObject::STATIC);
-			eyeball->SetMesh(LH3DMesh::CreateFromHD("Data\\eyeball.l3d", false), NULL, NULL);
+			eyeball->SetMesh(LH3DMesh::CreateFromHD(LH3D_CREATURE_EYEBALL_PATH, false), NULL, NULL);
 			eyeball->EnvMap = LH3DObject::ENV_MAP_TYPE_GLASS_FX;
 			eyeball->SetDynamicLighting(1);
 		}
 		if (!eyelid)
 		{
 			eyelid = LH3DObject::Create(LH3DObject::STATIC);
-			eyelid->SetMesh(LH3DMesh::CreateFromHD("Data\\eyelid.l3d", false), NULL, NULL);
+			eyelid->SetMesh(LH3DMesh::CreateFromHD(LH3D_CREATURE_EYELID_PATH, false), NULL, NULL);
 			eyelid->SetDynamicLighting(1);
 		}
 		LHMatrix* eyeballMatrix = &eyeball->matrix;
@@ -6486,7 +6477,10 @@ void LH3DCreature::DrawNow()
 		bool      lidColourSet = false;
 		for (long eye = 0; eye < 2; eye++)
 		{
-			float scale = GetExtraHeadScale() * GetExtraEyesScale() * EyeScale * Size1 * EyeSizeScale;
+			float eyeScale = GetExtraEyesScale();
+			float scale = (eyeScale * GetExtraHeadScale()) * EyeScale;
+			scale *= Size1;
+			scale *= EyeSizeScale;
 			if (EyeState == LH3D_CREATURE_EYE_STATE_WIDE)
 			{
 				scale *= 1.1f;
@@ -6499,7 +6493,7 @@ void LH3DCreature::DrawNow()
 			LHPoint pos;
 			LHPoint normal;
 			GetEyePoint(eye, &pos, &normal);
-			normal.FastNormalize();
+			normal *= InverseSquareRoot(normal.GetSquareNorm());
 			LHPoint look;
 			switch (EyeState)
 			{
@@ -6510,7 +6504,7 @@ void LH3DCreature::DrawNow()
 				if (HasLookPoint())
 				{
 					look = pos - LookPoint;
-					look.FastNormalize();
+					look *= InverseSquareRoot(look.GetSquareNorm());
 				}
 				else
 				{
@@ -6540,16 +6534,18 @@ void LH3DCreature::DrawNow()
 			{
 				look.Add(normal * (0.1f - dot));
 			}
-			look.FastNormalize();
-			field_0x5538[eye].SetDestinationWithTime(look, time);
-			field_0x5538[eye].Update(IntTimeInc * 0.001f);
-			eyeball->matrix.GetVectorZ() = field_0x5538[eye].GetCurrentValue();
-			eyeball->matrix.GetVectorZ().FastNormalize();
+			look *= InverseSquareRoot(look.GetSquareNorm());
+			EyeLookDirection[eye].SetDestinationWithTime(look, time);
+			EyeLookDirection[eye].Update(IntTimeInc * 0.001f);
+			eyeball->matrix.GetVectorZ() = EyeLookDirection[eye].GetCurrentValue();
+			LHPoint& eyeballZ = eyeball->matrix.GetVectorZ();
+			eyeballZ *= InverseSquareRoot(eyeballZ.GetSquareNorm());
 			eyeball->matrix.GetVectorX() = eyeball->matrix.GetVectorZ() ^ LHPoint(0.0f, 1.0f, 0.0f);
-			eyeball->matrix.GetVectorX().FastNormalize();
+			LHPoint& eyeballX = eyeball->matrix.GetVectorX();
+			eyeballX *= InverseSquareRoot(eyeballX.GetSquareNorm());
 			eyeball->matrix.GetVectorY() = eyeball->matrix.GetVectorZ() ^ eyeball->matrix.GetVectorX();
 			pos -= normal * EyeNormalOffset[eye];
-			*(LHPoint*)&eyeball->matrix.GetPos() = pos;
+			eyeball->matrix.GetPos() = pos;
 			eyeballMatrix->PreScale(scale, scale, scale);
 			eyeball->SetColorSpecular(DynamicShadow->color, DynamicShadow->specular);
 			float frozAmount = DynamicShadow->FrozAmount;
@@ -6577,16 +6573,18 @@ void LH3DCreature::DrawNow()
 			LHPoint lidNormal;
 			GetEyePoint(eye + 2, &lidPos, &lidNormal);
 			eyelid->matrix.GetVectorZ().Set(-normal.x, -normal.y, -normal.z);
-			eyelid->matrix.GetVectorZ().FastNormalize();
+			LHPoint& eyelidZ = eyelid->matrix.GetVectorZ();
+			eyelidZ *= InverseSquareRoot(eyelidZ.GetSquareNorm());
 			eyelid->matrix.GetVectorX() = eye == 0 ? lidPos - pos : pos - lidPos;
 			{
 				LHPoint& lidX = eyelid->matrix.GetVectorX();
 				LHPoint& lidZ = eyelid->matrix.GetVectorZ();
 				eyelid->matrix.GetVectorY() = lidX ^ lidZ;
 			}
-			eyelid->matrix.GetVectorY().FastNormalize();
+			LHPoint& eyelidY = eyelid->matrix.GetVectorY();
+			eyelidY *= InverseSquareRoot(eyelidY.GetSquareNorm());
 			eyelid->matrix.GetVectorX() = eyelid->matrix.GetVectorY() ^ eyelid->matrix.GetVectorZ();
-			*(LHPoint*)&eyelid->matrix.GetPos() = pos;
+			eyelid->matrix.GetPos() = pos;
 			float sinAngle = eyeball->matrix.GetVectorZ().DotProductInline(eyelid->matrix.GetVectorY()) / scale;
 			eyelidMatrix->PreScale(scale, scale, scale);
 			if (!lidColourSet)
@@ -6602,11 +6600,11 @@ void LH3DCreature::DrawNow()
 				}
 				unsigned long colour = DynamicShadow->color;
 				LH3DColor     lidColour;
-				lidColour.a = 0xff;
+				lidColour.a = LH3D_COLOR_OPAQUE;
 				lidColourSet = true;
-				lidColour.r = (((colour >> 16) & 0xff) * skin.r) >> 8;
-				lidColour.g = (((colour >> 8) & 0xff) * skin.g) >> 8;
-				lidColour.b = ((colour & 0xff) * skin.b) >> 8;
+				lidColour.r = (RGB_GETRED(colour) * skin.r) >> 8;
+				lidColour.g = (RGB_GETGREEN(colour) * skin.g) >> 8;
+				lidColour.b = (RGB_GETBLUE(colour) * skin.b) >> 8;
 				eyelid->SetColorSpecular(lidColour.GetColor(), DynamicShadow->specular);
 				eyelid->SetColorSpecular(skin.GetColor(), 0);
 			}
@@ -6634,25 +6632,7 @@ void LH3DCreature::DrawNow()
 				}
 				break;
 			}
-			float     c = cos(angle);
-			float     s = sin(angle);
-			float     t;
-			LHMatrix& lid = eyelid->matrix;
-			t = lid._21 * s;
-			lid._21 *= c;
-			lid._21 -= lid._31 * s;
-			lid._31 *= c;
-			lid._31 += t;
-			t = lid._22 * s;
-			lid._22 *= c;
-			lid._22 -= lid._32 * s;
-			lid._32 *= c;
-			lid._32 += t;
-			t = lid._23 * s;
-			lid._23 *= c;
-			lid._23 -= lid._33 * s;
-			lid._33 *= c;
-			lid._33 += t;
+			eyelid->matrix.RotateX(angle);
 			eyelid->specular = DynamicShadow->specular;
 			LH3DColor lidColour = eyelid->color;
 			LH3DColor shadowColour = DynamicShadow->color;
@@ -6683,9 +6663,6 @@ void LH3DCreature::DrawNow()
 		break;
 	}
 	case LH3D_CREATURE_DRAW_MODE_BOX:
-		// TODO: AnimEdit's "boite" (collision box) draw mode. The target still tests for it (`sub eax, 2`) and
-		// duplicates the tail into the default path; whatever this case did is optimised away in this build, and an
-		// empty case is folded away entirely here.
 		break;
 	}
 	LH3DObject::g_last_selected_box = selected;
@@ -6807,7 +6784,7 @@ void LH3DCreature::FillHeldObjectMatrix(LHMatrix* matrices)
 	}
 }
 
-void LH3DCreature::Unknown48f550()
+void LH3DCreature::DrawHeldObject()
 {
 	if (HeldObject)
 	{

@@ -177,6 +177,8 @@ enum LH3D_CREATURE_DRAW_MODE
 #define LH3D_CREATURE_IDLE_PUZZLED_FACE_TIME     2000
 #define LH3D_CREATURE_FACIAL_ANIM_TIME           250
 
+#define LH3D_CREATURE_EYEBALL_PATH "Data\\eyeball.l3d"
+#define LH3D_CREATURE_EYELID_PATH  "Data\\eyelid.l3d"
 #define LH3D_CREATURE_SEGMENT_NAME "Creature"
 
 #ifdef VERSION_BW1WCI
@@ -425,7 +427,7 @@ public:
 	MeshIntersect           EyeIntersects[4];
 	bool32_t                HasEyeIntersect[4];
 	float                   EyeNormalOffset[4];
-	Zoomer3d                field_0x5538[2];
+	Zoomer3d                EyeLookDirection[2];
 	float                   EyeLidWideAngle[3];
 	float                   EyeLidClosedAngle[3];
 	float                   EyeLidOpenAngle[3];
@@ -777,7 +779,7 @@ public:
 	// BW1W120 00489b90 BW1M119 011f4930
 	bool FightClickGround(LHPoint& pos, bool param_2);
 	// BW1W120 00489ce0 BW1M119 011f41b0
-	void AttemptAttack(long action, float param_2);
+	void AttemptAttack(long action, float strength);
 	// BW1W120 0048a380 BW1M119 011f4110
 	void IncFightQueueSize();
 	// BW1W120 0048a3d0 BW1M119 011f4070
@@ -921,16 +923,18 @@ public:
 	void ResetMorphAnims();
 	// BW1W120 0048d930
 	void ClearField5044();
+#ifndef VERSION_BW1W100
 	// BW1W120 0048db40
-	void Unknown48db40(Object* object, LHPoint* result, long state);
+	void GetBlendedActionOffset(Object* object, LHPoint* result, long state);
+#endif
 	// BW1W120 0048f060
 	void SetEyeIntersect(long eye, MeshIntersect* intersect);
 	// BW1W120 0048f090
 	void SetLipIntersect(MeshIntersect* intersect);
 	// BW1W120 0048f0c0
 	void SetVomIntersect(MeshIntersect* intersect);
-	// BW1W120 0048f550
-	void Unknown48f550();
+	// BW1W120 0048f550 BW1M119 inlined
+	void DrawHeldObject();
 	// BW1W120 00490860 BW1M119 011ec300
 	bool32_t SetInHand(int in_hand);
 	// BW1W120 004908b0
@@ -1017,7 +1021,7 @@ static_assert(sizeof(LH3DCreature) == 0x57b8, "LH3DCreature size is incorrect");
 
 // BW1W120 0047f3a0
 void AddToVectorOfMovingLiving(Living* living, float time, LHPoint* pos);
-// BW1W120 00481c60
+// BW1W120 00481c60 BW1M119 011ff210
 bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* object);
 // BW1W120 004867f0
 void LogCurrentBufferMatrixes(LHMatrix* matrices, int count, long param_3);

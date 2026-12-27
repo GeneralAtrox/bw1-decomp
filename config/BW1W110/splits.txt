@@ -495,16 +495,16 @@ Black/Creature.cpp:
 	.rdata      start:0x008BBF28 end:0x008BF064
 	.rdata$r    start:0x009992A0 end:0x0099980C
 	.CRT$XCU    start:0x009B622C end:0x009B6260 align:4
-	.data       start:0x009BED38 end:0x009C069C
-	.bss        start:0x00C4E6B8 end:0x00C5302C
+	.data       start:0x009BED38 end:0x009BFCF4
+	.bss        start:0x00C4E6B8 end:0x00C52FC0
 
 Black/Creature3D.cpp:
 	.text       start:0x0047E160 end:0x004906C0
 	.rdata      start:0x008BF064 end:0x008BF1B4
 	.rdata$r    start:0x00999810 end:0x0099985C
 	.CRT$XCU    start:0x009B6260 end:0x009B6274 align:4
-	.data       start:0x009C069C end:0x009C0C78
-	.bss        start:0x00C5302C end:0x00C53068
+	.data       start:0x009BFCF4 end:0x009C0C78
+	.bss        start:0x00C52FC0 end:0x00C53068
 
 Black/CreatureAction.cpp:
 	.text       start:0x004906C0 end:0x004C28B0

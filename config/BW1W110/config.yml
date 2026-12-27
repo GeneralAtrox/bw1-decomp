@@ -93,6 +93,7 @@ block_relocations:
   - source: 0x0092A9D4
   - source: 0x0092A9F8
   - source: 0x009BFD84
+  - source: 0x009C0748
   - source: 0x00BD7764
   - source: 0x00BD8A2C
   - source: 0x00BE0DEC
