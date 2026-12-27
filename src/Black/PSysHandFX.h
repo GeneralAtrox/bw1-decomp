@@ -59,6 +59,7 @@ struct LHPoint;
 #define HAND_FX_BAND_COLOUR_SCALE     255.0f
 #define HAND_FX_BAND_NEAR_CLIP_MARGIN 0.2f
 #define HAND_FX_HEART_THRESHOLD       0.1f
+#define HAND_FX_BAND_MESH_PATH        ".\\data\\spells\\meshes\\Power_Up_Band.L3d"
 #define HAND_FX_GLOW_TEXTURE_PATH     ".\\data\\textures\\S_Hand_Flow.raw"
 #define HAND_FX_GLOW_FRAMES_PER_ROW   8
 #define HAND_FX_GLOW_FRAME_SIZE       0.125f
@@ -66,7 +67,12 @@ struct LHPoint;
 #define HAND_FX_MAX_PU_LEVEL          5
 #define HAND_FX_SHAKE_SAMPLE          LH_SAMPLE_G_SHAKEHAND_01
 
-#define HAND_GLOW_MESH                 525
+#ifdef VERSION_BW1WCI
+#define HAND_GLOW_MESH 605
+#else
+#define HAND_GLOW_MESH 525
+#endif
+
 #define HAND_GLOW_HEAD_HEIGHT_PER_SIZE 15.0f
 #define HAND_GLOW_MIRROR               -1.0f
 #define HAND_GLOW_FULL_SCALE           1.0f
@@ -249,8 +255,10 @@ public:
 	void AddTempBand(float delay);
 	// BW1W120 0068cda0 BW1M119 inlined
 	void AddChargeBand(float fraction);
+#ifndef VERSION_BW1W100
 	// BW1W120 0068cf60 BW1M119 null
 	void AddReversedBands();
+#endif
 	// BW1W120 0068d000 BW1M119 inlined
 	void RemovePermBand();
 };

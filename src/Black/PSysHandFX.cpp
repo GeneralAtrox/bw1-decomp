@@ -1,11 +1,13 @@
 #include "GameTimeConstants.h"
+#include "ParticleConstants.h"
 #include "PSysHandFX.h"
 
+#include <d3dtypes.h>
 #include <Lionhead/LH3DLib/development/LH3DGJAnimVolFX.h> /* For LH3DGJAnimVolFX::Release */
 #include <Lionhead/LH3DLib/development/LH3DObject.h>      /* For LH3DObject::Release */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
-#include <Lionhead/LH3DLib/development/LH3DSubMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DMeshVertices.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h> /* For LH3DTech::g_game_time_inc */
 
 #include "ColourConstants.h" /* For White */
@@ -15,6 +17,7 @@
 #include "Game.h"
 #include "Global.h"
 #include "GJPrimitive.h"
+#include "HalfLifeConstants.h"
 #include "HelpText.h"
 #include "Interface.h"
 #include "InterfaceStatus.h"
@@ -41,7 +44,7 @@ static GlobalTextures::VOL_FX_MAT_TYPE HandGlowMaterialType = GlobalTextures::VO
 // BW1W120 0068deb0 BW1M119 inlined
 static wchar_t* GetTribePowerText(TRIBE_TYPE tribe)
 {
-	if (tribe <= -1 || tribe >= TRIBE_TYPE_LAST)
+	if (tribe <= TRIBE_TYPE_NONE || tribe >= TRIBE_TYPE_LAST)
 	{
 		return NULL;
 	}
@@ -143,7 +146,7 @@ void PHandFX::LoadBandMesh()
 		props.Additive = true;
 		props.cull = true;
 		props.AlphaBlend = false;
-		BandMesh = GJUtils::GetSharedMesh(".\\data\\spells\\meshes\\Power_Up_Band.L3d", props);
+		BandMesh = GJUtils::GetSharedMesh(HAND_FX_BAND_MESH_PATH, props);
 	}
 }
 
@@ -168,11 +171,11 @@ void PHandFX::AddTempBand(float delay)
 
 void PHandFX::AddChargeBand(float fraction)
 {
-	float duration = ChargeDurationWeak + (ChargeDurationFull - ChargeDurationWeak) * fraction;
-	float startAlpha = ChargeStartAlphaWeak + (ChargeStartAlphaFull - ChargeStartAlphaWeak) * fraction;
-	float endAlpha = ChargeEndAlphaWeak + (ChargeEndAlphaFull - ChargeEndAlphaWeak) * fraction;
-	Band* band = NEW(283) Band(BandMesh, Bands.GetCount(), 0.0f, false, duration, (uint8_t)(long)startAlpha,
-	                           (uint8_t)(long)endAlpha, false, 0, 0);
+	float   duration = GJUtils::Linterp(ChargeDurationWeak, ChargeDurationFull, fraction);
+	uint8_t startAlpha =
+		(uint8_t)(long)GJUtils::Linterp((float)ChargeStartAlphaWeak, (float)ChargeStartAlphaFull, fraction);
+	uint8_t endAlpha = (uint8_t)(long)GJUtils::Linterp((float)ChargeEndAlphaWeak, (float)ChargeEndAlphaFull, fraction);
+	Band*   band = NEW(283) Band(BandMesh, Bands.GetCount(), 0.0f, false, duration, startAlpha, endAlpha, false, 0, 0);
 	Bands.InsertIntoList(band);
 }
 
@@ -191,6 +194,7 @@ void PHandFX::DoRemoveFromHandVisual()
 	Bands.InsertIntoList(band);
 }
 
+#ifndef VERSION_BW1W100
 void PHandFX::AddReversedBands()
 {
 	float delay = 0.0f;
@@ -204,6 +208,7 @@ void PHandFX::AddReversedBands()
 		delay += ReversedBandSpacing;
 	}
 }
+#endif
 
 void PHandFX::RemovePermBand()
 {
@@ -223,54 +228,59 @@ void PHandFX::RemoveAllPermBands()
 
 void PHandFX::Draw(float time)
 {
-	GInterface*       my_interface = GGame::g_game->MyInterface();
-	GInterfaceStatus* status = my_interface->status;
-	CHand*            hand = my_interface->hand.Get();
-	GPlayer*          player = status->GetPlayer();
-	LHMatrix          handMatrix = hand->TransformedMatrices[0];
+	GInterface* myInterface = GGame::g_game->MyInterface();
+	CHand*      hand = myInterface->GetRenderHand();
+	GPlayer*    player = myInterface->GetStatus()->GetPlayer();
+	LHMatrix    handMatrix = hand->TransformedMatrices[0];
 
-	HandGlowAmount = 0.0f;
-	if (status->HandHoldingSomething)
+	player->GetPlayerColour();
+	bool holdingSpell = false;
+	if (myInterface->GetStatus()->ObjectHeldInHand())
 	{
-		Object* object = status->GetFirstObjectInCurrentHand();
+		Object* object = myInterface->GetStatus()->GetFirstObjectInCurrentHand();
 		if (object->info->type == OBJECT_TYPE_MAGIC || object->info->type == OBJECT_TYPE_MAGIC_LIVING ||
 		    object->IsSpellSeed() != NULL)
 		{
-			HandGlowAmount = HAND_FX_HELD_OBJECT_GLOW;
+			holdingSpell = true;
 		}
 	}
 
+	if (holdingSpell)
+	{
+		HandGlowAmount = HAND_FX_HELD_OBJECT_GLOW;
+	}
+	else
+	{
+		HandGlowAmount = 0.0f;
+	}
+
 	WasCharging = IsCharging;
-	IsCharging = player->GetHasSpellCharging(status);
+	IsCharging = player->GetHasSpellCharging(myInterface->GetStatus());
 	bool startedCharging = false;
-	if (!WasCharging && IsCharging)
+	if (!WasCharging && IsCharging == true)
 	{
 		startedCharging = true;
 	}
-	else if (WasCharging && !IsCharging)
+	else if (WasCharging == true && !IsCharging)
 	{
-		my_interface->StopImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART);
+		myInterface->StopImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART);
 	}
 
 	if (IsCharging)
 	{
 		ChargeTimer += time;
-		float fraction = player->GetSpellChargingFraction(status);
+		float fraction = player->GetSpellChargingFraction(myInterface->GetStatus());
 		fraction = CLAMPED(fraction, 0.0f, 1.0f);
-		if (startedCharging || (ChargeIntervalFull - ChargeIntervalWeak) * fraction + ChargeIntervalWeak < ChargeTimer)
+		if (startedCharging || GJUtils::Linterp(ChargeIntervalWeak, ChargeIntervalFull, fraction) < ChargeTimer)
 		{
 			ChargeTimer = 0.0f;
 			AddChargeBand(fraction);
 		}
-		if (!my_interface->IsImmersionPlaying(IMMERSION_EFFECT_TYPE_MISC_HEART))
+		if (!myInterface->IsImmersionPlaying(IMMERSION_EFFECT_TYPE_MISC_HEART))
 		{
-			float heart = fraction - HAND_FX_HEART_THRESHOLD;
-			if (heart < 0.0f)
-			{
-				heart = 0.0f;
-			}
-			my_interface->SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE_MISC_HEART, heart);
-			my_interface->StartImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART, 1);
+			float heart = max(0.0f, fraction - HAND_FX_HEART_THRESHOLD);
+			myInterface->SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE_MISC_HEART, heart);
+			myInterface->StartImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART, 1);
 		}
 	}
 
@@ -283,19 +293,18 @@ void PHandFX::Draw(float time)
 				LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ, GlowTexture);
 		}
 
-		float wrap = (float)(GlowFrameCount * 2);
 		float scroll = time * GlowScrollSpeed + GlowScroll;
 		GlowScroll = scroll;
 		if (GlowScrollSpeed > 0.0f)
 		{
-			if (scroll > wrap)
+			if (scroll > GlowFrameCount * 2)
 			{
-				GlowScroll = fmodf(scroll, wrap);
+				GlowScroll = fmodf(scroll, GlowFrameCount * 2.0f);
 			}
 		}
 		else if (GlowScrollSpeed < 0.0f)
 		{
-			GlowScroll = fmodf(scroll, wrap) + wrap;
+			GlowScroll = fmodf(scroll, GlowFrameCount * 2.0f) + GlowFrameCount * 2;
 		}
 
 		long  frame = (long)FloatToInt(GlowScroll) % GlowFrameCount;
@@ -305,58 +314,57 @@ void PHandFX::Draw(float time)
 		LH3DComplexObject*       handObject = hand->DynamicShadow;
 		LH3DMesh*                mesh = handObject->GetMesh();
 		static GJVector<UVCoord> savedUVs;
-		long                     vertexTotal = 0;
-		for (int i = 0; i < mesh->SubmeshCount; i++)
-		{
-			LH3DSubMesh* submesh = mesh->submeshes[i];
-			for (int j = 0; j < submesh->NumPrimitives; j++)
-			{
-				vertexTotal += submesh->primitives_[j]->NumVertices;
-			}
-		}
-		savedUVs.SetSize(vertexTotal);
+		savedUVs.SetSize(mesh->GetVerticesCount());
 
 		long saved = 0;
-		for (i = 0; i < mesh->SubmeshCount; i++)
 		{
-			LH3DSubMesh* submesh = mesh->submeshes[i];
-			for (int j = 0; j < submesh->NumPrimitives; j++)
+			LH3DSubMesh* submesh = mesh->GetListPtrSubmesh()[0];
+			LH3DSubMesh* submeshEnd = submesh + mesh->GetSubmeshCount();
+			for (; submesh < submeshEnd; submesh++)
 			{
-				LH3DPrimitive* primitive = submesh->primitives_[j];
-				for (int k = 0; k < primitive->NumVertices; k++)
+				LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[0];
+				LH3DPrimitive* primitiveEnd = primitive + submesh->GetPrimitiveCount();
+				for (; primitive < primitiveEnd; primitive++)
 				{
-					LH3DVertex* vertex = &primitive->Vertices[k];
-					savedUVs[saved].U = vertex->uv.x;
-					savedUVs[saved].V = vertex->uv.y;
-					saved++;
-					vertex->uv.x = vertex->uv.x * HAND_FX_GLOW_FRAME_SIZE + uOffset;
-					vertex->uv.y = vertex->uv.y * HAND_FX_GLOW_FRAME_SIZE + vOffset;
+					LH3DVertex* vertex = primitive->GetListVertex();
+					LH3DVertex* vertexEnd = primitive->GetListVertex() + primitive->GetVerticesCount();
+					for (; vertex < vertexEnd; vertex++)
+					{
+						UVCoord& uv = savedUVs[saved++];
+						uv.U = vertex->uv.x;
+						uv.V = vertex->uv.y;
+						vertex->uv.Set(vertex->uv.X() * HAND_FX_GLOW_FRAME_SIZE + uOffset,
+						               vertex->uv.Y() * HAND_FX_GLOW_FRAME_SIZE + vOffset);
+					}
 				}
 			}
 		}
-
 		uint32_t savedColour = handObject->color;
-		handObject->color = ((uint32_t)(long)(HandGlowAmount * HAND_FX_COLOUR_MAX) & 0xff) << 24 |
-		                    (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK);
+		uint8_t  alpha = (uint8_t)(long)(HandGlowAmount * HAND_FX_COLOUR_MAX);
+		handObject->color = RGBA_SETALPHA(player->GetPlayerColour(), alpha);
 		LH3DRender::SetMaterial(GlowMaterial, 0);
-		LH3DRender::g_b_do_update_material = false;
+		LH3DRender::SetDoUpdateMaterial(false);
 		handObject->Draw();
-		LH3DRender::g_b_do_update_material = true;
+		LH3DRender::SetDoUpdateMaterial(true);
 		handObject->color = savedColour;
 
 		saved = 0;
-		for (i = 0; i < mesh->SubmeshCount; i++)
 		{
-			LH3DSubMesh* submesh = mesh->submeshes[i];
-			for (int j = 0; j < submesh->NumPrimitives; j++)
+			LH3DSubMesh* submesh = mesh->GetListPtrSubmesh()[0];
+			LH3DSubMesh* submeshEnd = submesh + mesh->GetSubmeshCount();
+			for (; submesh < submeshEnd; submesh++)
 			{
-				LH3DPrimitive* primitive = submesh->primitives_[j];
-				for (int k = 0; k < primitive->NumVertices; k++)
+				LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[0];
+				LH3DPrimitive* primitiveEnd = primitive + submesh->GetPrimitiveCount();
+				for (; primitive < primitiveEnd; primitive++)
 				{
-					LH3DVertex* vertex = &primitive->Vertices[k];
-					vertex->uv.x = savedUVs[saved].U;
-					vertex->uv.y = savedUVs[saved].V;
-					saved++;
+					LH3DVertex* vertex = primitive->GetListVertex();
+					LH3DVertex* vertexEnd = primitive->GetListVertex() + primitive->GetVerticesCount();
+					for (; vertex < vertexEnd; vertex++)
+					{
+						UVCoord& uv = savedUVs[saved++];
+						vertex->uv.Set(uv.U, uv.V);
+					}
 				}
 			}
 		}
@@ -368,17 +376,18 @@ void PHandFX::Draw(float time)
 	}
 	if (BandMesh != NULL)
 	{
-		for (Band* permBand = PermBands.First; permBand != NULL; permBand = permBand->Next)
+		for (GJDoubleLinkList<Band>::Iterator permBand(PermBands); !permBand.IsFinished(); permBand++)
 		{
 			permBand->Draw(this, time, handMatrix);
 		}
-		Band* band = Bands.First;
-		while (band != NULL)
+		GJDoubleLinkList<Band>::Iterator band(Bands);
+		while (!band.IsFinished())
 		{
-			Band* next = band->Next;
+			GJDoubleLinkList<Band>::Iterator next(band);
+			next++;
 			if (band->Finished == true)
 			{
-				Bands.DeleteFromList(band);
+				Bands.DeleteFromList(band.GetRef());
 			}
 			else
 			{
@@ -410,11 +419,11 @@ void PHandFX::Band::Draw(PHandFX* fx, float time, const LHMatrix& hand)
 	}
 	fraction = CLAMPED(fraction, 0.0f, 1.0f);
 
+	uint8_t  alpha = (uint8_t)(long)GJUtils::Linterp((float)StartAlpha, (float)EndAlpha, fraction);
 	long     blend = (long)(fraction * HAND_FX_BAND_COLOUR_SCALE);
-	uint32_t specular = LH3D_BLEND_COLOR(StartColour, EndColour, (blend & 0xff));
+	uint32_t specular = LH3D_BLEND_COLOR(StartColour, EndColour, (blend & LH3D_COLOR_CHANNEL_MAX));
 	Object->color = GGame::g_game->MyPlayer()->GetPlayerColour();
-	long alpha = (long)(GJUtils::Linterp((float)StartAlpha, (float)EndAlpha, fraction));
-	Object->color = ((alpha & 0xff) << 24) | (Object->color & LH3D_COLOR_RGB_MASK);
+	Object->color = RGBA_SETALPHA(Object->color, alpha);
 	Object->specular = specular;
 
 	LHMatrix matrix;
@@ -431,8 +440,8 @@ void PHandFX::Band::Draw(PHandFX* fx, float time, const LHMatrix& hand)
 	{
 		LHMatrix start;
 		start.SetIdentity();
-		start.GetPos().z +=
-			max(fx->BandStartDistance, LH3DTech::g_info_transform.NearClip + HAND_FX_BAND_NEAR_CLIP_MARGIN);
+		start.GetPos().z =
+			GJUtils::Max2(fx->BandStartDistance, LH3DTech::GetNearClipping() + HAND_FX_BAND_NEAR_CLIP_MARGIN);
 		start.ScaleMatrixOnly(fx->BandStartScale);
 		start.PostMultiply(LH3DTech::g_camera_to_world);
 		if (Attached == true)
@@ -552,13 +561,13 @@ void PHandFX::StopTribalPowerRing()
 void PHandFX::ReleaseOrCreateTribalPowerRing(TRIBE_TYPE tribe)
 {
 	GInterface*      myInterface = GGame::g_game->MyInterface();
-	LHPoint          handPosition = myInterface->hand.Get()->position;
+	LHPoint          handPosition = myInterface->GetRenderHand()->position;
 	PowerSpinRunner* ring = TribalPowerRing;
 	if (ring != NULL)
 	{
 		ring->Held = false;
 		ring->Time = 0.0f;
-		ring->Target = handPosition;
+		TribalPowerRing->Target = handPosition;
 		TribalPowerRing = NULL;
 		return;
 	}
@@ -597,7 +606,7 @@ void HandGlow::DrawAt(const LHMatrix& matrix, float scale)
 	Object->scale = scale * Scale;
 	if (VolFX != NULL)
 	{
-		VolFX->Intensity = HandGlowIntensity * Power;
+		VolFX->SetIntensity(HandGlowIntensity * Power);
 		VolFX->SetUSpeed(HandGlowUSpeed);
 		VolFX->SetVSpeed(HandGlowVSpeed);
 		VolFX->Material = GlobalTextures::GetAnimVolFXMaterial(HandGlowMaterialType);
@@ -727,7 +736,7 @@ void HandGlows::Draw(LH3DCreature* creature)
 		}
 
 		LHMatrix* matrices = creature->TransformedMatrices;
-		long      bone = 0;
+		long      bone;
 		LHPoint   grasp;
 		switch (type)
 		{
@@ -753,8 +762,7 @@ void HandGlows::Draw(LH3DCreature* creature)
 		else if (type == HAND_GLOW_TYPE_HEAD)
 		{
 			glow->Time += (int)LH3DTech::g_game_time_inc * HandGlowHeadSpinSpeed * MILLISECONDS_TO_SECONDS;
-			float spin = glow->Time;
-			matrix.SetRotationY(spin);
+			matrix.SetRotationY(glow->Time);
 			matrix.SetTranslateOnly(creature->DynamicShadow->matrix.GetPos());
 			matrix.GetPos().y += HandGlowHeadHeight * creature->Size1 * HAND_GLOW_HEAD_HEIGHT_PER_SIZE;
 		}
