@@ -30,18 +30,6 @@ const float ParallelTolerance = 0.005f;
 // BW1W120 005d5e80 BW1M119 0136cb00
 bool32_t CheckMouseIntersection(Abode* abode);
 
-inline void GInterfaceCollide::ClearPos()
-{
-	pos.Clear();
-	PosDistance = FLT_MAX;
-}
-
-inline void GInterfaceCollide::ClearBubble()
-{
-	bubble = NULL;
-	BubbleDistance = FLT_MAX;
-}
-
 inline void GInterfaceCollide::SetLeash(float distance)
 {
 	LeashHit = true;
@@ -51,11 +39,6 @@ inline void GInterfaceCollide::SetLeash(float distance)
 inline float GInterfaceCollide::GetPosDistance() const
 {
 	return PosDistance;
-}
-
-inline float GInterfaceCollide::GetObjectDistance() const
-{
-	return ObjectDistance;
 }
 
 bool32_t GInterface::SendObjectDrawCollision(Object* object, float distance, LH3DObject* lh3d_object)

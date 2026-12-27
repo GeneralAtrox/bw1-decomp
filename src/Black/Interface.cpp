@@ -55,18 +55,6 @@
 // BW1W120 0054a770 BW1M119 0107d6c0
 void SetTurnOffMouseMove(bool turn_off);
 
-inline void GInterfaceCollide::ClearPos()
-{
-	pos.Clear();
-	PosDistance = FLT_MAX;
-}
-
-inline void GInterfaceCollide::ClearBubble()
-{
-	bubble = NULL;
-	BubbleDistance = FLT_MAX;
-}
-
 void __stdcall sparklecbstub(LiquidParticleGroup* group, unsigned long data)
 {
 	if (GGame::g_game->MyInterface()->ActionState == INTERFACE_ACTION_STATE_FIGHTING)

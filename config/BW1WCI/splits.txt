@@ -1718,11 +1718,22 @@ Black/InterfaceLeash.cpp:
 	.bss        start:0x00D96808 end:0x00D96818
 
 Black/InterfaceMessage.cpp:
-	.text       start:0x005EEB40 end:0x005F0C10
+	.text       start:0x005EEB40 end:0x005EF560
+	.CRT$XCU    start:0x00A36948 end:0x00A36950 align:4
+	.data       start:0x00C6353C end:0x00C6355E
+	.bss        start:0x00D96818 end:0x00D96AB8
+
+Black/InterfaceMessageObject.cpp:
+	.text       start:0x005EF560 end:0x005F0170
 	.rdata      start:0x009821A0 end:0x009821AC
-	.CRT$XCU    start:0x00A36948 end:0x00A36960 align:4
-	.data       start:0x00C6353C end:0x00C63593
-	.bss        start:0x00D96818 end:0x00D96AF8
+	.CRT$XCU    start:0x00A36950 end:0x00A36958 align:4
+	.bss        start:0x00D96AB8 end:0x00D96AC4
+
+Black/InterfaceMessageRecord.cpp:
+	.text       start:0x005F0170 end:0x005F0C10
+	.CRT$XCU    start:0x00A36958 end:0x00A36960 align:4
+	.data       start:0x00C63560 end:0x00C63593
+	.bss        start:0x00D96AC4 end:0x00D96AF8
 
 Black/InterfaceStatus.cpp:
 	.text       start:0x005F0C10 end:0x005F2780

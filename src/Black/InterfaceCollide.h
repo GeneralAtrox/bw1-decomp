@@ -49,7 +49,11 @@ public:
 		PosDistance = distance;
 	}
 	// BW1W120 inlined BW1M119 01360480
-	void ClearPos();
+	void ClearPos()
+	{
+		pos.Clear();
+		PosDistance = FLT_MAX;
+	}
 	// BW1W120 inlined BW1M119 0100f810
 	MapCoords& GetPos() { return pos; }
 	// BW1W120 inlined BW1M119 010b9c30
@@ -57,7 +61,7 @@ public:
 	// BW1W120 inlined BW1M119 01095120
 	Bubble* GetBubble() { return bubble; }
 	// BW1W120 inlined BW1M119 010a29b0
-	float GetObjectDistance() const;
+	float GetObjectDistance() const { return ObjectDistance; }
 	float GetPosDistance() const;
 	// BW1W120 inlined BW1M119 01344a30
 	float GetBubbleDistance() const { return BubbleDistance; }
@@ -68,7 +72,11 @@ public:
 		ObjectDistance = FLT_MAX;
 	}
 	// BW1W120 inlined BW1M119 013603e0
-	void ClearBubble();
+	void ClearBubble()
+	{
+		bubble = NULL;
+		BubbleDistance = FLT_MAX;
+	}
 	void SetLeash(float distance);
 	// BW1W120 inlined BW1M119 01360390
 	void ClearLeash()

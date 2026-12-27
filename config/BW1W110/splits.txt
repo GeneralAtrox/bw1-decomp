@@ -1677,11 +1677,22 @@ Black/InterfaceLeash.cpp:
 	.bss        start:0x00D073A8 end:0x00D073B8
 
 Black/InterfaceMessage.cpp:
-	.text       start:0x005D4A90 end:0x005D6B30
+	.text       start:0x005D4A90 end:0x005D54B0
+	.CRT$XCU    start:0x009B6918 end:0x009B6920 align:4
+	.data       start:0x00BE1E08 end:0x00BE1E2A
+	.bss        start:0x00D073B8 end:0x00D07658
+
+Black/InterfaceMessageObject.cpp:
+	.text       start:0x005D54B0 end:0x005D60C0
 	.rdata      start:0x0091AB78 end:0x0091AB84
-	.CRT$XCU    start:0x009B6918 end:0x009B692C align:4
-	.data       start:0x00BE1E08 end:0x00BE1E5B
-	.bss        start:0x00D073B8 end:0x00D07678
+	.CRT$XCU    start:0x009B6920 end:0x009B6928 align:4
+	.bss        start:0x00D07658 end:0x00D07664
+
+Black/InterfaceMessageRecord.cpp:
+	.text       start:0x005D60C0 end:0x005D6B30
+	.CRT$XCU    start:0x009B6928 end:0x009B692C align:4
+	.data       start:0x00BE1E2C end:0x00BE1E5B
+	.bss        start:0x00D07664 end:0x00D07678
 
 Black/InterfaceStatus.cpp:
 	.text       start:0x005D6B30 end:0x005D86C0
