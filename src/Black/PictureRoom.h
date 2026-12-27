@@ -55,7 +55,7 @@ public:
 	char*       LightsName;
 	char*       FloorMeshName;
 	int32_t     RoomType;
-	uint8_t     CameraFlag;
+	bool        CameraFlag;
 	LHPoint     CameraPoints[4];
 
 	// Override methods

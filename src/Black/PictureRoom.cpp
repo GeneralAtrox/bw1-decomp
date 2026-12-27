@@ -38,7 +38,7 @@ PictureRoomBase::PictureRoomBase(const char* name) : TempleRoom(name)
 	CameraPoints[2].Set(0.0f, 6.0f, -4.0f);
 	CameraPoints[1].Set(0.0f, 7.0f, 10.0f);
 	CameraPoints[3].Set(0.0f, -6.0f, -4.0f);
-	CameraFlag = 0;
+	CameraFlag = false;
 }
 
 bool32_t PictureRoomBase::IsAvailable()
@@ -137,7 +137,7 @@ void PictureRoomBase::InitEngine()
 	((ChallengeRoomCamera*)camera)->Points[1] = CameraPoints[1];
 	((ChallengeRoomCamera*)camera)->Points[2] = CameraPoints[2];
 	((ChallengeRoomCamera*)camera)->Points[3] = CameraPoints[3];
-	((ChallengeRoomCamera*)camera)->Flag = CameraFlag;
+	((ChallengeRoomCamera*)camera)->UseEndPosition = CameraFlag;
 	DestroyHiResPicture();
 	HiResPictureIndex = PICTURE_ROOM_NO_HI_RES_PICTURE;
 }

@@ -3386,7 +3386,9 @@ Black/ChallengeRoomCamera.cpp:
 	.text       start:0x0070CA90 end:0x0070DCD0
 	.rdata      start:0x008D4DB8 end:0x008D4DC0
 	.CRT$XCU    start:0x008F7300 end:0x008F7304 align:4
-	.data       start:0x00B47CD4 end:0x00B49AC8
+	.data       start:0x00B47CD4 end:0x00B47CF2 align:4
+	.data       start:0x00B47CF2 end:0x00B47CF8 skip
+	.data       start:0x00B47CF8 end:0x00B49AC8
 	.bss        start:0x00CF159C end:0x00CF15A0
 
 Black/CreatureRoom.cpp:

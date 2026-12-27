@@ -6837,6 +6837,12 @@
 0x00789786 copy_run 0x00789478  # ChallengeRoom
 0x007897B6 jmp_run 0x00789786  # ChallengeRoom
 0x00789D26 copy_run 0x00789CE6  # ChallengeRoom
+0x0078A03B padding_bytes e8b994c7ff  # ChallengeRoomCamera
+0x0078A0E8 copy_run 0x0078A03B  # ChallengeRoomCamera
+0x0078A2A2 copy_run 0x0078A0E8  # ChallengeRoomCamera
+0x0078A2E6 copy_run 0x0078A2A2  # ChallengeRoomCamera
+0x0078A367 copy_run 0x0078A2E6  # ChallengeRoomCamera
+0x0078A7B3 jmp_run 0x0078A367  # ChallengeRoomCamera
 0x0078F27A padding_bytes cde956faffff  # CreatureRoomCamera
 0x0078FEFB padding_bytes e8f935c7ff  # CreditsRoom
 0x0078FF25 copy_run 0x0078FEFB  # CreditsRoom

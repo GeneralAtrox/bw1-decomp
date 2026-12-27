@@ -35,7 +35,7 @@ void CreatureRoomCamera::Init(char* file_name)
 {
 	InnerCamera::Init(file_name);
 	DoorHit = INNER_CAMERA_HIT_NONE;
-	ClickedDoor = -1;
+	FocusedSubMesh = -1;
 	ZoomProgress = 0.0f;
 	CurrentZoom = 0.0f;
 	TargetZoom = 0.0f;
@@ -65,7 +65,7 @@ void CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mous
 		switch (NextState)
 		{
 		case INNER_CAMERA_STATE_FREE:
-			ClickedDoor = -1;
+			FocusedSubMesh = -1;
 			lh3dcamera->GetCamera(NULL, lh3dcamera->Duration, &CameraPosition, &CameraFocus);
 			SavedPosition = CameraPosition;
 			GCamera::GetHeadingAndPitchFromPoints(CameraPosition, CameraFocus, &Heading, &Pitch);
