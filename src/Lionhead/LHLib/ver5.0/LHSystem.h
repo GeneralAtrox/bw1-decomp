@@ -301,55 +301,54 @@ inline LHPixel16::LHPixel16(LHColor color)
 
 inline uint8_t LHPixel16::GetR()
 {
-	return (value & LHSys.screen.RedMask) >> LHSys.screen.GetRedShift();
+	return (value & LHSys.screen.GetRedMask()) >> LHSys.screen.GetRedShift();
 }
 
 inline uint8_t LHPixel16::GetG()
 {
-	return (value & LHSys.screen.GreenMask) >> LHSys.screen.GetGreenShift();
+	return (value & LHSys.screen.GetGreenMask()) >> LHSys.screen.GetGreenShift();
 }
 
 inline uint8_t LHPixel16::GetB()
 {
-	return (value & LHSys.screen.BlueMask) >> LHSys.screen.GetBlueShift();
+	return (value & LHSys.screen.GetBlueMask()) >> LHSys.screen.GetBlueShift();
 }
 
 inline uint32_t LHPixel16::GetRShifted()
 {
-	return (uint8_t)(value & LHSystem::GetScreen().RedMask);
+	return (uint8_t)(value & LHSys.screen.GetRedMask());
 }
 
 inline uint32_t LHPixel16::GetGShifted()
 {
-	return (uint8_t)(value & LHSystem::GetScreen().GreenMask);
+	return (uint8_t)(value & LHSys.screen.GetGreenMask());
 }
 
 inline uint32_t LHPixel16::GetBShifted()
 {
-	return (uint8_t)(value & LHSystem::GetScreen().BlueMask);
+	return (uint8_t)(value & LHSys.screen.GetBlueMask());
 }
 
 inline void LHPixel16::Fade(LHPixel16 color)
 {
-	uint32_t red = GetRShifted() - color.GetRShifted() > 0 ? GetRShifted() - color.GetRShifted() : 0;
-	uint32_t green = GetGShifted() - color.GetGShifted() > 0 ? GetGShifted() - color.GetGShifted() : 0;
-	uint32_t blue = GetBShifted() - color.GetBShifted() > 0 ? GetBShifted() - color.GetBShifted() : 0;
+	uint32_t red = max(GetRShifted() - color.GetRShifted(), 0);
+	uint32_t green = max(GetGShifted() - color.GetGShifted(), 0);
+	uint32_t blue = max(GetBShifted() - color.GetBShifted(), 0);
 	value = red + green + blue;
 }
 
 inline void LHPixel16::Brighten(LHPixel16 color)
 {
-	value = (color.GetRShifted() + GetRShifted() < LHSystem::GetScreen().RedMask ? color.GetRShifted() + GetRShifted()
-	                                                                             : LHSystem::GetScreen().RedMask) +
-	        (color.GetGShifted() + GetGShifted() < LHSystem::GetScreen().GreenMask ? color.GetGShifted() + GetGShifted()
-	                                                                               : LHSystem::GetScreen().GreenMask) +
-	        (color.GetBShifted() + GetBShifted() < LHSystem::GetScreen().BlueMask ? color.GetBShifted() + GetBShifted()
-	                                                                              : LHSystem::GetScreen().BlueMask);
+	value = min(GetRShifted() + color.GetRShifted(), LHSys.screen.RedMask) +
+	        min(GetGShifted() + color.GetGShifted(), LHSys.screen.GreenMask) +
+	        min(GetBShifted() + color.GetBShifted(), LHSys.screen.BlueMask);
 }
 
 inline void LHPixel16::Glass(LHPixel16 color)
 {
-	value = ((value & LHSystem::GetScreen().ColorLSBMask) + (color.value & LHSystem::GetScreen().ColorLSBMask)) >> 1;
+	value =
+		((value & LHSystem::GetScreen().GetColorLSBMask()) + (color.value & LHSystem::GetScreen().GetColorLSBMask())) >>
+		1;
 }
 
 inline LH_RETURN LHDraw::Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode,

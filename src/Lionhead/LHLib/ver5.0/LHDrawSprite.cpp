@@ -40,7 +40,7 @@ LH_RETURN LHDraw::Pixel24(unsigned long x, unsigned long y, LHColor color, unsig
 	LHRegion window = LHSystem::GetScreen().GetGraphicsWindow();
 	LHCoord  start = window.start;
 	LHCoord  end = window.end;
-	LHColor* pixel = (LHColor*)LHSystem::GetScreen().backAddress + x + y * LHSystem::GetScreen().backPixelPitch;
+	LHColor* pixel = (LHColor*)LHSys.screen.BackAddress() + (x + y * LHSys.screen.backPixelPitch);
 
 	if (x > end.X() || y > end.Y())
 		return LH_FAIL;
@@ -54,24 +54,19 @@ LH_RETURN LHDraw::Pixel24(unsigned long x, unsigned long y, LHColor color, unsig
 
 	if (mode & LH_DRAW_STYLE_BLEND)
 	{
-		pixel->Set((color.GetR() + pixel->GetR()) / 2, (color.GetG() + pixel->GetG()) / 2,
-		           (color.GetB() + pixel->GetB()) / 2);
+		pixel->Set((pixel->GetR() + color.GetR()) / 2, (pixel->GetG() + color.GetG()) / 2,
+		           (pixel->GetB() + color.GetB()) / 2);
 	}
 	else if (mode & LH_DRAW_STYLE_ADD)
 	{
-		pixel->Set(
-			color.GetR() + pixel->GetR() < LHSystem::GetScreen().GetMaxRed() ? color.GetR() + pixel->GetR()
-																			 : LHSystem::GetScreen().GetMaxRed(),
-			color.GetG() + pixel->GetG() < LHSystem::GetScreen().GetMaxGreen() ? color.GetG() + pixel->GetG()
-																			   : LHSystem::GetScreen().GetMaxGreen(),
-			color.GetB() + pixel->GetB() < LHSystem::GetScreen().GetMaxBlue() ? color.GetB() + pixel->GetB()
-																			  : LHSystem::GetScreen().GetMaxBlue());
+		pixel->Set(min(color.GetR() + pixel->GetR(), LHSys.screen.GetMaxRed()),
+		           min(color.GetG() + pixel->GetG(), LHSys.screen.GetMaxGreen()),
+		           min(color.GetB() + pixel->GetB(), LHSys.screen.GetMaxBlue()));
 	}
 	else if (mode & LH_DRAW_STYLE_SUBTRACT)
 	{
-		pixel->Set(pixel->GetR() - color.GetR() > 0 ? pixel->GetR() - color.GetR() : 0,
-		           pixel->GetG() - color.GetG() > 0 ? pixel->GetG() - color.GetG() : 0,
-		           pixel->GetB() - color.GetB() > 0 ? pixel->GetB() - color.GetB() : 0);
+		pixel->Set(max(pixel->GetR() - color.GetR(), 0), max(pixel->GetG() - color.GetG(), 0),
+		           max(pixel->GetB() - color.GetB(), 0));
 	}
 	else
 	{
@@ -289,6 +284,7 @@ LH_RETURN LHDraw::Sprite24(long x, long y, LHSprite* sprite, unsigned long flags
 	if (x > end.X() || right < start.X() || y > end.Y() || bottom < start.Y())
 		return LH_FAIL;
 
+	long clip;
 	long stepX;
 	long stepY;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
@@ -320,7 +316,7 @@ LH_RETURN LHDraw::Sprite24(long x, long y, LHSprite* sprite, unsigned long flags
 
 	if (x < start.X())
 	{
-		long clip = start.X() - x;
+		clip = start.X() - x;
 		src += clip * stepX;
 		width -= clip;
 		x = start.X();
@@ -329,7 +325,7 @@ LH_RETURN LHDraw::Sprite24(long x, long y, LHSprite* sprite, unsigned long flags
 		width -= right - end.X();
 	if (y < start.Y())
 	{
-		long clip = start.Y() - y;
+		clip = start.Y() - y;
 		src += sprite->Width * (clip * stepY);
 		height -= clip;
 		y = start.Y();
@@ -337,37 +333,36 @@ LH_RETURN LHDraw::Sprite24(long x, long y, LHSprite* sprite, unsigned long flags
 	if (bottom > end.Y())
 		height -= bottom - end.Y();
 
-	long srcSkip;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
 	{
 		if (flags & LH_SPRITE_DRAW_FLIP_Y)
-			srcSkip = width - sprite->Width;
+			stepY = width - sprite->Width;
 		else
-			srcSkip = sprite->Width + width;
+			stepY = sprite->Width + width;
 	}
 	else if (flags & LH_SPRITE_DRAW_FLIP_Y)
-		srcSkip = -(sprite->Width + width);
+		stepY = -(sprite->Width + width);
 	else
-		srcSkip = sprite->Width - width;
+		stepY = sprite->Width - width;
 
-	drawBuffer += x + y * pixelPitch;
-	long    dstSkip = pixelPitch - width;
-	LHColor transparent = LHSprite::TransparentColor24;
+	LHColor* dst = drawBuffer + (x + y * pixelPitch);
+	long     dstSkip = pixelPitch - width;
+	LHColor  transparent = LHSprite::TransparentColor24;
 
 	if (flags == LH_DRAW_STYLE_SOLID)
 	{
-		LHColor* dstEnd = drawBuffer + width * height;
-		for (; drawBuffer < dstEnd; drawBuffer += dstSkip, src += srcSkip)
+		LHColor* dstEnd = dst + width * height;
+		for (; dst < dstEnd; dst += dstSkip, src += stepY)
 		{
-			LHColor* rowEnd = drawBuffer + width;
-			for (; drawBuffer < rowEnd; drawBuffer++, src++)
+			LHColor* rowEnd = dst + width;
+			for (; dst < rowEnd; dst++, src++)
 			{
 				if (!(*src == transparent))
 				{
 					LHColor color = *src;
-					drawBuffer->r = color.GetR();
-					drawBuffer->g = color.GetR();
-					drawBuffer->b = color.GetB();
+					dst->r = color.GetR();
+					dst->g = color.GetR();
+					dst->b = color.GetB();
 				}
 			}
 		}
@@ -383,50 +378,42 @@ LH_RETURN LHDraw::Sprite24(long x, long y, LHSprite* sprite, unsigned long flags
 					if (!(flags & LH_DRAW_EFFECT_MASK))
 					{
 						LHColor color = *src;
-						drawBuffer->r = color.GetR();
-						drawBuffer->g = color.GetR();
-						drawBuffer->b = color.GetB();
+						dst->r = color.GetR();
+						dst->g = color.GetR();
+						dst->b = color.GetB();
 					}
 					else if (flags & LH_DRAW_STYLE_BLEND)
 					{
 						LHColor color = *src;
-						drawBuffer->Set((drawBuffer->GetR() + color.GetR()) / 2,
-						                (drawBuffer->GetG() + color.GetG()) / 2,
-						                (drawBuffer->GetB() + color.GetB()) / 2);
+						dst->Set((dst->GetR() + color.GetR()) / 2, (dst->GetG() + color.GetG()) / 2,
+						         (dst->GetB() + color.GetB()) / 2);
 					}
 					else if (flags & LH_DRAW_STYLE_ADD)
 					{
 						LHColor color = *src;
-						drawBuffer->Set(color.GetR() + drawBuffer->GetR() < LHSystem::GetScreen().GetMaxRed()
-						                    ? color.GetR() + drawBuffer->GetR()
-						                    : LHSystem::GetScreen().GetMaxRed(),
-						                color.GetG() + drawBuffer->GetG() < LHSystem::GetScreen().GetMaxGreen()
-						                    ? color.GetG() + drawBuffer->GetG()
-						                    : LHSystem::GetScreen().GetMaxGreen(),
-						                color.GetB() + drawBuffer->GetB() < LHSystem::GetScreen().GetMaxBlue()
-						                    ? color.GetB() + drawBuffer->GetB()
-						                    : LHSystem::GetScreen().GetMaxBlue());
+						dst->Set(min(color.GetR() + dst->GetR(), LHSystem::GetScreen().GetMaxRed()),
+						         min(color.GetG() + dst->GetG(), LHSystem::GetScreen().GetMaxGreen()),
+						         min(color.GetB() + dst->GetB(), LHSystem::GetScreen().GetMaxBlue()));
 					}
 					else if (flags & LH_DRAW_STYLE_SUBTRACT)
 					{
 						LHColor color = *src;
-						drawBuffer->Set(drawBuffer->GetR() - color.GetR() > 0 ? drawBuffer->GetR() - color.GetR() : 0,
-						                drawBuffer->GetG() - color.GetG() > 0 ? drawBuffer->GetG() - color.GetG() : 0,
-						                drawBuffer->GetB() - color.GetB() > 0 ? drawBuffer->GetB() - color.GetB() : 0);
+						dst->Set(max(dst->GetR() - color.GetR(), 0), max(dst->GetG() - color.GetG(), 0),
+						         max(dst->GetB() - color.GetB(), 0));
 					}
 					else
 					{
 						LHColor color = *src;
-						drawBuffer->r = color.GetR();
-						drawBuffer->g = color.GetR();
-						drawBuffer->b = color.GetB();
+						dst->r = color.GetR();
+						dst->g = color.GetR();
+						dst->b = color.GetB();
 					}
 				}
-				drawBuffer++;
+				dst++;
 				src += stepX;
 			}
-			drawBuffer += dstSkip;
-			src += srcSkip;
+			dst += dstSkip;
+			src += stepY;
 		}
 	}
 
@@ -563,14 +550,14 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 		flags = (flags | LH_DRAW_STYLE_ALPHA) & ~(LH_DRAW_STYLE_BLEND | LH_DRAW_STYLE_ADD | LH_DRAW_STYLE_SUBTRACT |
 		                                          LH_DRAW_STYLE_TINT_ADD | LH_DRAW_STYLE_TINT_SUBTRACT);
 
-	long       width = sprite->Width;
-	long       height = sprite->Height;
-	LHPixel16* src = (LHPixel16*)sprite->PixelData;
-	LHRegion   window = LHSystem::GetScreen().GetGraphicsWindow();
-	LHCoord    start = window.start;
-	LHCoord    end = window.end;
-	long       right = x + sprite->Width;
-	long       bottom = y + sprite->Height;
+	unsigned long width = sprite->Width;
+	unsigned long height = sprite->Height;
+	LHPixel16*    src = (LHPixel16*)sprite->PixelData;
+	LHRegion      window = LHSys.screen.GetGraphicsWindow();
+	LHCoord       start = window.start;
+	LHCoord       end = window.end;
+	long          right = x + sprite->Width;
+	long          bottom = y + sprite->Height;
 
 	if (x > end.X() || right < start.X() || y > end.Y() || bottom < start.Y())
 		return LH_FAIL;
@@ -624,18 +611,17 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 	if (bottom > end.Y())
 		height -= bottom - end.Y();
 
-	long srcSkip;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
 	{
 		if (flags & LH_SPRITE_DRAW_FLIP_Y)
-			srcSkip = width - sprite->Width;
+			stepY = width - sprite->Width;
 		else
-			srcSkip = sprite->Width + width;
+			stepY = sprite->Width + width;
 	}
 	else if (flags & LH_SPRITE_DRAW_FLIP_Y)
-		srcSkip = -(sprite->Width + width);
+		stepY = -(sprite->Width + width);
 	else
-		srcSkip = sprite->Width - width;
+		stepY = sprite->Width - width;
 
 	LHPixel16* dst = drawBuffer + x + y * pixelPitch;
 	long       dstSkip = pixelPitch - width;
@@ -645,9 +631,9 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 	if (flags == LH_DRAW_STYLE_SOLID || flags == 0)
 	{
 		LHPixel16* dstEnd = dst + (dstSkip + width) * height;
-		dstSkip *= sizeof(LHPixel16);
-		srcSkip *= sizeof(LHPixel16);
-		width = -(width * sizeof(LHPixel16));
+		dstSkip <<= 1;
+		stepY <<= 1;
+		width = -(width << 1);
 		__asm
 		{
 			pushad
@@ -683,7 +669,7 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 			mov [edi + ecx - 4], bx
 		next_row:
 			add edi, dstSkip
-			add esi, srcSkip
+			add esi, stepY
 		row_start:
 			cmp edi, dstEnd
 			jae done
@@ -697,9 +683,9 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 	}
 	else
 	{
-		for (long h = height; h != 0; h--)
+		for (unsigned long h = height; h != 0; h--)
 		{
-			for (long w = width; w != 0; w--)
+			for (unsigned long w = width; w != 0; w--)
 			{
 				if (!(*src == transparent))
 				{
@@ -718,13 +704,13 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 						LHPixel16 color = *src;
 						dst->value = (((color.GetR() * (LH_SPRITE_ALPHA_ONE - alpha) + dst->GetR() * alpha) /
 						               LH_SPRITE_ALPHA_ONE)
-						              << LHSystem::GetScreen().GetRedShift()) +
+						              << LHSys.screen.GetRedShift()) +
 						             (((color.GetG() * (LH_SPRITE_ALPHA_ONE - alpha) + dst->GetG() * alpha) /
 						               LH_SPRITE_ALPHA_ONE)
-						              << LHSystem::GetScreen().GetGreenShift()) +
+						              << LHSys.screen.GetGreenShift()) +
 						             (((color.GetB() * (LH_SPRITE_ALPHA_ONE - alpha) + dst->GetB() * alpha) /
 						               LH_SPRITE_ALPHA_ONE)
-						              << LHSystem::GetScreen().GetBlueShift());
+						              << LHSys.screen.GetBlueShift());
 					}
 					else
 						*dst = *src;
@@ -733,7 +719,7 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 				src += stepX;
 			}
 			dst += dstSkip;
-			src += srcSkip;
+			src += stepY;
 		}
 	}
 
@@ -742,13 +728,13 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 
 LH_RETURN LHDraw::HeightSprite16(long x, long y, LHSprite* sprite, unsigned long height, unsigned long flags)
 {
-	long       width = sprite->Width;
-	long       spriteHeight = sprite->Height;
-	LHPixel16* src = (LHPixel16*)sprite->PixelData;
-	LHRegion   window = LHSystem::GetScreen().GetGraphicsWindow();
-	LHCoord    start = window.start;
-	LHCoord    end = window.end;
-	LHRegion   visible(x, y, x + sprite->Width, y + height);
+	unsigned long width = sprite->Width;
+	unsigned long spriteHeight = sprite->Height;
+	LHPixel16*    src = (LHPixel16*)sprite->PixelData;
+	LHRegion      window = LHSystem::GetScreen().GetGraphicsWindow();
+	LHCoord       start = window.start;
+	LHCoord       end = window.end;
+	LHRegion      visible(x, y, x + sprite->Width, y + height);
 
 	if (height > sprite->Height)
 		height = sprite->Height;
@@ -828,21 +814,20 @@ LH_RETURN LHDraw::HeightSprite16(long x, long y, LHSprite* sprite, unsigned long
 	if (bottom > visible.end.Y())
 		spriteHeight -= bottom - visible.end.Y();
 
-	long srcSkip;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
 	{
 		if (flags & LH_SPRITE_DRAW_FLIP_Y)
-			srcSkip = width - sprite->Width;
+			stepY = width - sprite->Width;
 		else
-			srcSkip = sprite->Width + width;
+			stepY = sprite->Width + width;
 	}
 	else if (flags & LH_SPRITE_DRAW_FLIP_Y)
-		srcSkip = -(sprite->Width + width);
+		stepY = -(sprite->Width + width);
 	else
-		srcSkip = sprite->Width - width;
+		stepY = sprite->Width - width;
 
-	LHPixel16* dst = (LHPixel16*)LHSystem::GetScreen().backAddress + x + y * LHSystem::GetScreen().backPixelPitch;
-	long       dstSkip = LHSystem::GetScreen().backPixelPitch - width;
+	LHPixel16* dst = (LHPixel16*)LHSys.screen.BackAddress() + x + y * LHSys.screen.BackPixelPitch();
+	long       dstSkip = LHSys.screen.BackPixelPitch() - width;
 
 	for (long h = spriteHeight; h > 0; h--)
 	{
@@ -865,7 +850,7 @@ LH_RETURN LHDraw::HeightSprite16(long x, long y, LHSprite* sprite, unsigned long
 			src += stepX;
 		}
 		dst += dstSkip;
-		src += srcSkip;
+		src += stepY;
 	}
 
 	return LH_OK;
@@ -997,22 +982,15 @@ LH_RETURN LHDraw::HeightSprite24(long x, long y, LHSprite* sprite, unsigned long
 				else if (flags & LH_DRAW_STYLE_ADD)
 				{
 					LHColor color = *src;
-					dst->Set(color.GetR() + dst->GetR() < LHSystem::GetScreen().GetMaxRed()
-					             ? color.GetR() + dst->GetR()
-					             : LHSystem::GetScreen().GetMaxRed(),
-					         color.GetG() + dst->GetG() < LHSystem::GetScreen().GetMaxGreen()
-					             ? color.GetG() + dst->GetG()
-					             : LHSystem::GetScreen().GetMaxGreen(),
-					         color.GetB() + dst->GetB() < LHSystem::GetScreen().GetMaxBlue()
-					             ? color.GetB() + dst->GetB()
-					             : LHSystem::GetScreen().GetMaxBlue());
+					dst->Set(min(color.GetR() + dst->GetR(), LHSystem::GetScreen().GetMaxRed()),
+					         min(color.GetG() + dst->GetG(), LHSystem::GetScreen().GetMaxGreen()),
+					         min(color.GetB() + dst->GetB(), LHSystem::GetScreen().GetMaxBlue()));
 				}
 				else if (flags & LH_DRAW_STYLE_SUBTRACT)
 				{
 					LHColor color = *src;
-					dst->Set(dst->GetR() - color.GetR() > 0 ? dst->GetR() - color.GetR() : 0,
-					         dst->GetG() - color.GetG() > 0 ? dst->GetG() - color.GetG() : 0,
-					         dst->GetB() - color.GetB() > 0 ? dst->GetB() - color.GetB() : 0);
+					dst->Set(max(dst->GetR() - color.GetR(), 0), max(dst->GetG() - color.GetG(), 0),
+					         max(dst->GetB() - color.GetB(), 0));
 				}
 				else
 				{
@@ -1120,18 +1098,17 @@ LH_RETURN LHDraw::HeightSprite24To16(long x, long y, LHSprite* sprite, unsigned 
 	if (bottom > visible.end.Y())
 		spriteHeight -= bottom - visible.end.Y();
 
-	long srcSkip;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
 	{
 		if (flags & LH_SPRITE_DRAW_FLIP_Y)
-			srcSkip = width - sprite->Width;
+			stepY = width - sprite->Width;
 		else
-			srcSkip = sprite->Width + width;
+			stepY = sprite->Width + width;
 	}
 	else if (flags & LH_SPRITE_DRAW_FLIP_Y)
-		srcSkip = -(sprite->Width + width);
+		stepY = -(sprite->Width + width);
 	else
-		srcSkip = sprite->Width - width;
+		stepY = sprite->Width - width;
 
 	LHPixel16* dst = (LHPixel16*)LHSystem::GetScreen().backAddress + x + y * LHSystem::GetScreen().backPixelPitch;
 	long       dstSkip = LHSystem::GetScreen().backPixelPitch - width;
@@ -1157,7 +1134,7 @@ LH_RETURN LHDraw::HeightSprite24To16(long x, long y, LHSprite* sprite, unsigned 
 			src += stepX;
 		}
 		dst += dstSkip;
-		src += srcSkip;
+		src += stepY;
 	}
 
 	return LH_OK;
@@ -1297,7 +1274,7 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 	long     width = sprite->Width;
 	long     spriteHeight = sprite->Height;
 	LHColor* src = (LHColor*)sprite->PixelData;
-	LHRegion window = LHSystem::GetScreen().GetGraphicsWindow();
+	LHRegion window = LHSys.screen.GetGraphicsWindow();
 	LHCoord  start = window.start;
 	LHCoord  end = window.end;
 	LHRegion visible(x, y, region->Width(), region->Height());
@@ -1311,7 +1288,6 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 	if (x > end.X() || right < start.X() || y > end.Y() || bottom < start.Y())
 		return LH_FAIL;
 
-	long clip;
 	long stepX;
 	long stepY;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
@@ -1343,7 +1319,7 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 
 	if (x < start.X())
 	{
-		clip = start.X() - x;
+		long clip = start.X() - x;
 		src += clip * stepX;
 		width -= clip;
 		x = start.X();
@@ -1352,7 +1328,7 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 		width -= right - end.X();
 	if (y < start.Y())
 	{
-		clip = start.Y() - y;
+		long clip = start.Y() - y;
 		src += sprite->Width * (clip * stepY);
 		spriteHeight -= clip;
 		y = start.Y();
@@ -1362,7 +1338,7 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 
 	if (x < visible.start.X())
 	{
-		clip = visible.start.X() - x;
+		long clip = visible.start.X() - x;
 		src += clip * stepX;
 		width -= clip;
 		x = visible.start.X();
@@ -1371,7 +1347,7 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 		width -= right - visible.end.X();
 	if (y < visible.start.Y())
 	{
-		clip = visible.start.Y() - y;
+		long clip = visible.start.Y() - y;
 		src += sprite->Width * (clip * stepY);
 		spriteHeight -= clip;
 		y = visible.start.Y();
@@ -1379,21 +1355,20 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 	if (bottom > visible.end.Y())
 		spriteHeight -= bottom - visible.end.Y();
 
-	long srcSkip;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
 	{
 		if (flags & LH_SPRITE_DRAW_FLIP_Y)
-			srcSkip = width - sprite->Width;
+			stepY = width - sprite->Width;
 		else
-			srcSkip = sprite->Width + width;
+			stepY = sprite->Width + width;
 	}
 	else if (flags & LH_SPRITE_DRAW_FLIP_Y)
-		srcSkip = -(sprite->Width + width);
+		stepY = -(sprite->Width + width);
 	else
-		srcSkip = sprite->Width - width;
+		stepY = sprite->Width - width;
 
-	LHColor* dst = (LHColor*)LHSystem::GetScreen().backAddress + x + y * LHSystem::GetScreen().backPixelPitch;
-	long     dstSkip = LHSystem::GetScreen().backPixelPitch - width;
+	LHColor* dst = (LHColor*)LHSys.screen.BackAddress() + (x + y * LHSys.screen.BackPixelPitch());
+	long     dstSkip = LHSys.screen.BackPixelPitch() - width;
 
 	for (long h = spriteHeight; h > 0; h--)
 	{
@@ -1417,22 +1392,15 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 				else if (flags & LH_DRAW_STYLE_ADD)
 				{
 					LHColor color = *src;
-					dst->Set(color.GetR() + dst->GetR() < LHSystem::GetScreen().GetMaxRed()
-					             ? color.GetR() + dst->GetR()
-					             : LHSystem::GetScreen().GetMaxRed(),
-					         color.GetG() + dst->GetG() < LHSystem::GetScreen().GetMaxGreen()
-					             ? color.GetG() + dst->GetG()
-					             : LHSystem::GetScreen().GetMaxGreen(),
-					         color.GetB() + dst->GetB() < LHSystem::GetScreen().GetMaxBlue()
-					             ? color.GetB() + dst->GetB()
-					             : LHSystem::GetScreen().GetMaxBlue());
+					dst->Set(min(color.GetR() + dst->GetR(), LHSys.screen.GetMaxRed()),
+					         min(color.GetG() + dst->GetG(), LHSys.screen.GetMaxGreen()),
+					         min(color.GetB() + dst->GetB(), LHSys.screen.GetMaxBlue()));
 				}
 				else if (flags & LH_DRAW_STYLE_SUBTRACT)
 				{
 					LHColor color = *src;
-					dst->Set(dst->GetR() - color.GetR() > 0 ? dst->GetR() - color.GetR() : 0,
-					         dst->GetG() - color.GetG() > 0 ? dst->GetG() - color.GetG() : 0,
-					         dst->GetB() - color.GetB() > 0 ? dst->GetB() - color.GetB() : 0);
+					dst->Set(max(dst->GetR() - color.GetR(), 0), max(dst->GetG() - color.GetG(), 0),
+					         max(dst->GetB() - color.GetB(), 0));
 				}
 				else
 				{
@@ -1446,7 +1414,7 @@ LH_RETURN LHDraw::RegionSprite24(long x, long y, LHSprite* sprite, LHRegion* reg
 			src += stepX;
 		}
 		dst += dstSkip;
-		src += srcSkip;
+		src += stepY;
 	}
 
 	return LH_OK;
@@ -1538,18 +1506,17 @@ LH_RETURN LHDraw::RegionSprite24To16(long x, long y, LHSprite* sprite, LHRegion*
 	if (bottom > visible.end.Y())
 		spriteHeight -= bottom - visible.end.Y();
 
-	long srcSkip;
 	if (flags & LH_SPRITE_DRAW_FLIP_X)
 	{
 		if (flags & LH_SPRITE_DRAW_FLIP_Y)
-			srcSkip = width - sprite->Width;
+			stepY = width - sprite->Width;
 		else
-			srcSkip = sprite->Width + width;
+			stepY = sprite->Width + width;
 	}
 	else if (flags & LH_SPRITE_DRAW_FLIP_Y)
-		srcSkip = -(sprite->Width + width);
+		stepY = -(sprite->Width + width);
 	else
-		srcSkip = sprite->Width - width;
+		stepY = sprite->Width - width;
 
 	LHPixel16* dst = (LHPixel16*)LHSystem::GetScreen().backAddress + x + y * LHSystem::GetScreen().backPixelPitch;
 	long       dstSkip = LHSystem::GetScreen().backPixelPitch - width;
@@ -1575,7 +1542,7 @@ LH_RETURN LHDraw::RegionSprite24To16(long x, long y, LHSprite* sprite, LHRegion*
 			src += stepX;
 		}
 		dst += dstSkip;
-		src += srcSkip;
+		src += stepY;
 	}
 
 	return LH_OK;
@@ -1583,14 +1550,14 @@ LH_RETURN LHDraw::RegionSprite24To16(long x, long y, LHSprite* sprite, LHRegion*
 
 LH_RETURN LHDraw::OneColorSprite16(long x, long y, LHSprite* sprite, LHPixel16 color, unsigned long flags)
 {
-	long       width = sprite->Width;
-	long       spriteHeight = sprite->Height;
-	LHPixel16* src = (LHPixel16*)sprite->PixelData;
-	LHRegion   window = LHSystem::GetScreen().GetGraphicsWindow();
-	LHCoord    start = window.start;
-	LHCoord    end = window.end;
-	long       right = x + sprite->Width;
-	long       bottom = y + sprite->Height;
+	unsigned long width = sprite->Width;
+	unsigned long spriteHeight = sprite->Height;
+	LHPixel16*    src = (LHPixel16*)sprite->PixelData;
+	LHRegion      window = LHSys.screen.GetGraphicsWindow();
+	LHCoord       start = window.start;
+	LHCoord       end = window.end;
+	long          right = x + sprite->Width;
+	long          bottom = y + sprite->Height;
 
 	if (x > end.X() || right < start.X() || y > end.Y() || bottom < start.Y())
 		return LH_FAIL;
@@ -1651,12 +1618,12 @@ LH_RETURN LHDraw::OneColorSprite16(long x, long y, LHSprite* sprite, LHPixel16 c
 	else
 		srcSkip = sprite->Width - width;
 
-	LHPixel16* dst = (LHPixel16*)LHSystem::GetScreen().backAddress + x + y * LHSystem::GetScreen().backPixelPitch;
-	long       dstSkip = LHSystem::GetScreen().backPixelPitch - width;
+	LHPixel16* dst = (LHPixel16*)LHSys.screen.BackAddress() + x + y * LHSys.screen.BackPixelPitch();
+	long       dstSkip = LHSys.screen.BackPixelPitch() - width;
 
-	for (long h = spriteHeight; h != 0; h--)
+	for (unsigned long h = spriteHeight; h != 0; h--)
 	{
-		for (long w = width; w != 0; w--)
+		for (unsigned long w = width; w != 0; w--)
 		{
 			if (!(*src == LHSprite::TransparentColor16))
 			{
@@ -1785,41 +1752,27 @@ LH_RETURN LHDraw::OneColorSprite24(long x, long y, LHSprite* sprite, LHColor col
 				}
 				else if (flags & LH_DRAW_STYLE_ADD)
 				{
-					dst->Set(color.GetR() + dst->GetR() < LHSystem::GetScreen().GetMaxRed()
-					             ? color.GetR() + dst->GetR()
-					             : LHSystem::GetScreen().GetMaxRed(),
-					         color.GetG() + dst->GetG() < LHSystem::GetScreen().GetMaxGreen()
-					             ? color.GetG() + dst->GetG()
-					             : LHSystem::GetScreen().GetMaxGreen(),
-					         color.GetB() + dst->GetB() < LHSystem::GetScreen().GetMaxBlue()
-					             ? color.GetB() + dst->GetB()
-					             : LHSystem::GetScreen().GetMaxBlue());
+					dst->Set(min(color.GetR() + dst->GetR(), LHSystem::GetScreen().GetMaxRed()),
+					         min(color.GetG() + dst->GetG(), LHSystem::GetScreen().GetMaxGreen()),
+					         min(color.GetB() + dst->GetB(), LHSystem::GetScreen().GetMaxBlue()));
 				}
 				else if (flags & LH_DRAW_STYLE_SUBTRACT)
 				{
-					dst->Set(dst->GetR() - color.GetR() > 0 ? dst->GetR() - color.GetR() : 0,
-					         dst->GetG() - color.GetG() > 0 ? dst->GetG() - color.GetG() : 0,
-					         dst->GetB() - color.GetB() > 0 ? dst->GetB() - color.GetB() : 0);
+					dst->Set(max(dst->GetR() - color.GetR(), 0), max(dst->GetG() - color.GetG(), 0),
+					         max(dst->GetB() - color.GetB(), 0));
 				}
 				else if (flags & LH_DRAW_STYLE_TINT_ADD)
 				{
 					LHColor pixel = *src;
-					dst->Set(color.GetR() + pixel.GetR() < LHSystem::GetScreen().GetMaxRed()
-					             ? color.GetR() + pixel.GetR()
-					             : LHSystem::GetScreen().GetMaxRed(),
-					         color.GetG() + pixel.GetG() < LHSystem::GetScreen().GetMaxGreen()
-					             ? color.GetG() + pixel.GetG()
-					             : LHSystem::GetScreen().GetMaxGreen(),
-					         color.GetB() + pixel.GetB() < LHSystem::GetScreen().GetMaxBlue()
-					             ? color.GetB() + pixel.GetB()
-					             : LHSystem::GetScreen().GetMaxBlue());
+					dst->Set(min(color.GetR() + pixel.GetR(), LHSystem::GetScreen().GetMaxRed()),
+					         min(color.GetG() + pixel.GetG(), LHSystem::GetScreen().GetMaxGreen()),
+					         min(color.GetB() + pixel.GetB(), LHSystem::GetScreen().GetMaxBlue()));
 				}
 				else if (flags & LH_DRAW_STYLE_TINT_SUBTRACT)
 				{
 					LHColor pixel = *src;
-					dst->Set(pixel.GetR() - color.GetR() > 0 ? pixel.GetR() - color.GetR() : 0,
-					         pixel.GetG() - color.GetG() > 0 ? pixel.GetG() - color.GetG() : 0,
-					         pixel.GetB() - color.GetB() > 0 ? pixel.GetB() - color.GetB() : 0);
+					dst->Set(max(pixel.GetR() - color.GetR(), 0), max(pixel.GetG() - color.GetG(), 0),
+					         max(pixel.GetB() - color.GetB(), 0));
 				}
 				else
 				{
