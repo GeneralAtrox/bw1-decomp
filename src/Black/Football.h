@@ -51,6 +51,8 @@ enum FOOTBALL_SUBSTATES_GOALIE
 	_FOOTBALL_SUBSTATES_GOALIE_COUNT = 0x7
 };
 
+#define FOOTBALL_MESH_PATH ".\\data\\football.l3d"
+
 #define FOOTBALL_ATTACKERS_PER_ROW  5
 #define FOOTBALL_DEFENDERS_PER_ROW  3
 #define FOOTBALL_SUB_STATE_TURNS    20
@@ -116,16 +118,16 @@ public:
 	uint32_t             field_0x148;
 	LH3DMapCoords        MeshPoints[12];
 	uint32_t             Functional;
-	uint32_t             field_0x1e0;
-	uint8_t              field_0x1e4;
+	uint32_t             UnusedSavedValue1;
+	uint8_t              UnusedSavedByte1;
 	uint32_t             MatchTicks;
 #if !defined(VERSION_BW1W100)
 	uint32_t LastMatchTurn;
 #endif
 	uint8_t                 NumSpectators;
-	uint32_t                field_0x1f4;
-	uint8_t                 field_0x1f8;
-	uint32_t                field_0x1fc;
+	uint32_t                UnusedSavedValue2;
+	uint8_t                 UnusedSavedByte2;
+	uint32_t                UnusedSavedValue3;
 	FOOTBALL_STATES         PlayState;
 	bool32_t                ReadyForKickOff;
 	uint32_t                TurnCounter;

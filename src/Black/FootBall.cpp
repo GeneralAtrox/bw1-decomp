@@ -28,6 +28,11 @@
 #include "Villager.h"
 #include "VillagerStates.h"
 
+#ifdef VERSION_BW1W100
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 684 ? 1 : (line) < 705 ? 44 : (line) < 1120 ? 47 : 56))
+#endif
+
 // BW1W120 00531a00 BW1M119 012bff20
 static void ComputeMatrixPosition(Object* object, LHMatrix* matrix);
 
@@ -40,9 +45,9 @@ void Football::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	if (Mesh == NULL)
 	{
 		uint32_t length;
-		LHFileLength(".\\data\\football.l3d", &length);
+		LHFileLength(FOOTBALL_MESH_PATH, &length);
 		void* data = LH3DMem::Alloc(length);
-		LHLoadData(".\\data\\football.l3d", data, length, NULL);
+		LHLoadData(FOOTBALL_MESH_PATH, data, length, NULL);
 		Mesh = LH3DMesh::Create(data, false);
 		LH3DMem::Free(data);
 	}
@@ -144,7 +149,11 @@ void Football::MakeFunctional()
 		GetTown()->FootballPitch = this;
 		Functional = 1;
 		PlayState = FOOTBALL_STATES_WAITING_FOR_PLAYERS;
+#ifdef VERSION_BW1W100
+		if (GetBall() == NULL || GetBall()->IsAvailable())
+#else
 		if (GetBall() == NULL || GetBall()->IsAvailable() != true)
+#endif
 		{
 			CreateBall();
 		}
@@ -470,22 +479,22 @@ void Football::SetToZero()
 	TurnCounter = 0;
 	NumInMexicanWave = 0;
 	Referee = NULL;
-	for (int i = 0; i < ARRAY_SIZE(MexicanWave); i++)
+	for (uint32_t i = 0; i < ARRAY_SIZE(MexicanWave); i++)
 	{
-		MexicanWave[i].Clear();
+		MexicanWave[i] = NULL;
 	}
 	ReadyForKickOff = false;
 	AvailableToVillagers = true;
 	HomeScore = 0;
 	AwayScore = 0;
 	TrackedThing = NULL;
-	field_0x1e0 = 0;
-	field_0x1e4 = 0;
+	UnusedSavedValue1 = 0;
+	UnusedSavedByte1 = 0;
 	MatchTicks = 0;
 	NumSpectators = 0;
-	field_0x1f4 = 0;
-	field_0x1f8 = 0;
-	field_0x1fc = 0;
+	UnusedSavedValue2 = 0;
+	UnusedSavedByte2 = 0;
+	UnusedSavedValue3 = 0;
 	IdleTurns = 0;
 	MexicanWaveTimer = 0;
 	TheBall = NULL;
@@ -506,7 +515,7 @@ void Football::SetToZero()
 	NearestDefenderToBall[1] = NULL;
 	HomeTeam.RemoveAll();
 	AwayTeam.RemoveAll();
-	for (int l = 0; l < ARRAY_SIZE(NearestToEnemyGoal); l++)
+	for (uint32_t l = 0; l < ARRAY_SIZE(NearestToEnemyGoal); l++)
 	{
 		NearestToEnemyGoal[l] = LHLinkedList<Villager*>(NULL);
 	}
@@ -603,10 +612,12 @@ uint32_t Football::SetVillagerActivity(Villager* villager)
 	{
 		AddSpectator(villager);
 	}
+#ifndef VERSION_BW1W100
 	if (GetNumberOfPeoplePlayingFootball() == 1)
 	{
 		TurnCounter = 0;
 	}
+#endif
 	villager->SetInFootballGame(this);
 	return true;
 }
@@ -840,12 +851,14 @@ bool32_t Football::IsInsideGoal(Ball* ball, unsigned long side)
 	}
 	else
 	{
-		box = side == 0 ? &mesh->BoundingBox : NULL;
+		box = side != 0 ? NULL : &mesh->BoundingBox;
 	}
+#ifndef VERSION_BW1W100
 	if (box == NULL)
 	{
 		return false;
 	}
+#endif
 	float    goalX = box->centre.x;
 	bool32_t onLine = false;
 	if (prevPos.x >= goalX)
@@ -866,7 +879,11 @@ bool32_t Football::IsInsideGoal(Ball* ball, unsigned long side)
 	if (!onLine)
 	{
 		float t = (goalX - prevPos.x) / (pos.x - prevPos.x);
+#ifdef VERSION_BW1W100
+		if (prevPos.y + t * (pos.y - prevPos.y) > 2.0f * box->size.y)
+#else
 		if (prevPos.y + t * (pos.y - prevPos.y) > box->size.y)
+#endif
 		{
 			return false;
 		}
@@ -898,7 +915,7 @@ MapCoords Football::GetGoalPosition(unsigned long home_team)
 	}
 	else
 	{
-		box = home_team == 0 ? &mesh->BoundingBox : NULL;
+		box = home_team != 0 ? NULL : &mesh->BoundingBox;
 	}
 #ifndef VERSION_BW1W100
 	if (box == NULL)
@@ -1040,21 +1057,21 @@ bool32_t Football::Save(GameOSFile& file)
 	if (Abode::Save(file))
 	{
 		file.WritePtr(SavedThing);
-		file.WritePtrArray((GameThing**)Players, 10);
-		file.WritePtrArray((GameThing**)Spectators, 20);
+		file.WritePtrArray((GameThing**)Players, ARRAY_SIZE(Players));
+		file.WritePtrArray((GameThing**)Spectators, ARRAY_SIZE(Spectators));
 		file.WritePtr(TrackedThing);
-		for (int i = 0; i < 12; i++)
+		for (int i = 0; i < ARRAY_SIZE(MeshPoints); i++)
 		{
 			file.WriteIt(MeshPoints[i]);
 		}
 		file.WriteIt(Functional);
-		file.WriteIt(field_0x1e0);
-		file.WriteIt(field_0x1e4);
+		file.WriteIt(UnusedSavedValue1);
+		file.WriteIt(UnusedSavedByte1);
 		file.WriteIt(MatchTicks);
 		file.WriteIt(NumSpectators);
-		file.WriteIt(field_0x1f4);
-		file.WriteIt(field_0x1f8);
-		file.WriteIt(field_0x1fc);
+		file.WriteIt(UnusedSavedValue2);
+		file.WriteIt(UnusedSavedByte2);
+		file.WriteIt(UnusedSavedValue3);
 		file.WriteIt(PlayState);
 		file.WriteIt(ReadyForKickOff);
 		file.WriteIt(TurnCounter);
@@ -1069,10 +1086,10 @@ bool32_t Football::Save(GameOSFile& file)
 		file.WriteSafe(AwayTeam);
 		file.WriteSafe(NearestToEnemyGoal[0]);
 		file.WriteSafe(NearestToEnemyGoal[1]);
-		file.WritePtrArray((GameThing**)MarkTargets, 2);
-		file.WritePtrArray((GameThing**)NearestDefenderToBall, 2);
+		file.WritePtrArray((GameThing**)MarkTargets, ARRAY_SIZE(MarkTargets));
+		file.WritePtrArray((GameThing**)NearestDefenderToBall, ARRAY_SIZE(NearestDefenderToBall));
 		file.WritePtr(BallChaser);
-		file.WritePtrArray((GameThing**)MexicanWave, 40);
+		file.WritePtrArray((GameThing**)MexicanWave, ARRAY_SIZE(MexicanWave));
 		file.WriteIt(BallDirection);
 		file.WritePtr(TheBall);
 		return true;
@@ -1088,18 +1105,18 @@ bool32_t Football::Load(GameOSFile& file)
 		file.ReadPtrArray((GameThing**)Players);
 		file.ReadPtrArray((GameThing**)Spectators);
 		file.ReadPtr((GameThing**)&TrackedThing);
-		for (int i = 0; i < 12; i++)
+		for (int i = 0; i < ARRAY_SIZE(MeshPoints); i++)
 		{
 			file.ReadIt(MeshPoints[i]);
 		}
 		file.ReadIt(Functional);
-		file.ReadIt(field_0x1e0);
-		file.ReadIt(field_0x1e4);
+		file.ReadIt(UnusedSavedValue1);
+		file.ReadIt(UnusedSavedByte1);
 		file.ReadIt(MatchTicks);
 		file.ReadIt(NumSpectators);
-		file.ReadIt(field_0x1f4);
-		file.ReadIt(field_0x1f8);
-		file.ReadIt(field_0x1fc);
+		file.ReadIt(UnusedSavedValue2);
+		file.ReadIt(UnusedSavedByte2);
+		file.ReadIt(UnusedSavedValue3);
 		file.ReadIt(PlayState);
 		file.ReadIt(ReadyForKickOff);
 		file.ReadIt(TurnCounter);
