@@ -2342,8 +2342,16 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		LHPoint PreviousPosition;
+		LHPoint LastEmitPosition;
+		float   Emission;
+		float   NumEmitted;
+		float   StopAge;
+		bool    Emitting;
+		bool    FirstUpdate;
+
 		// BW1W120 0068a300 BW1M119 01413020
-		virtual ~AtomData();
+		virtual ~AtomData() {}
 
 		// BW1W120 0068a290 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
@@ -2367,6 +2375,7 @@ public:
 	bool           InTestMode;
 	uint8_t        field_0x3b;
 };
+static_assert(sizeof(ZR_ChainGesture::AtomData) == 0x48, "Data type is of wrong size");
 static_assert(sizeof(ZR_ChainGesture::ParentCollectionData) == 0x24, "Data type is of wrong size");
 static_assert(sizeof(ZR_ChainGesture) == 0x3c, "Data type is of wrong size");
 
@@ -2495,23 +2504,9 @@ static_assert(sizeof(UR_VolFXOnObject) == 0x50, "Data type is of wrong size");
 class UR_GesturingRecognised : public AtomCreateRule
 {
 public:
-	class AtomData : public BaseAtomModifierData
-	{
-	public:
-		AtomData* Previous;
-		AtomData* Next;
+	struct GRQueueInf;
 
-		// BW1W120 00688140 BW1M119 inlined
-		AtomData(const AtomCollectionModifier* modifier);
-
-		// BW1W120 006883c0 BW1M119 01017730
-		static void DrawLightSheets();
-		// BW1W120 00688320 BW1M119 inlined
-		void Draw();
-
-		// BW1W120 00688200 BW1M119 014129f0
-		virtual ~AtomData();
-	};
+	class AtomData;
 
 	// BW1W120 006883e0 BW1M119 014127e0
 	UR_GesturingRecognised(PersistentOwner* owner);
@@ -2529,7 +2524,7 @@ public:
 	// BW1W120 00688910 BW1M119 014116b0
 	void ModifySubCollection(AtomCollection* collection, AtomData* data) const;
 	// BW1W120 00689440 BW1M119 014112f0
-	void FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale, GInterfaceStatus* status);
+	static void FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale, GInterfaceStatus* status);
 	// BW1W120 00689790 BW1M119 01410ad0
 	static void CopyRecSystemDataToPSys();
 

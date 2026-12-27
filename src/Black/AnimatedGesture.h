@@ -8,6 +8,10 @@
 
 #include "GJBaseUtils.h" /* For GJArray */
 
+#define ANIMATED_GESTURE_HALF_EXTENT 100.0f
+#define ANIMATED_GESTURE_BOUND_LIMIT 10000000.0f
+#define ANIMATED_GESTURE_PATH        ".\\data\\symbols\\PathSymbol"
+
 class AnimatedGesture
 {
 public:
@@ -21,6 +25,10 @@ public:
 
 	// BW1W120 0068c0e0 BW1M119 inlined
 	AnimatedGesture();
+	// BW1W120 0068c2f0 BW1M119 inlined
+	void GetPoint(long index, LHPoint* point, bool on_landscape) const;
+	// BW1W120 0068c330 BW1M119 inlined
+	long GetNumPoints() const;
 	// BW1W120 0068c320 BW1M119 inlined
 	float GetTotalDistance() const;
 	// BW1W120 0068c140 BW1M119 inlined
