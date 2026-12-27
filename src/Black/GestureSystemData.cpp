@@ -18,11 +18,11 @@
 void GestureSystemData::SetToZero()
 {
 	memset(Samples, 0, sizeof(Samples));
-	field_0x64a = 0;
+	PacketType = GESTURE_PACKET_TYPE_POINT;
 	Gesture = 0;
-	CheckAspectRatio = 0;
-	AllowReverse = 0;
-	CheckDirection = 0;
+	CheckAspectRatio = false;
+	AllowReverse = false;
+	CheckDirection = false;
 	SampleCount = 0;
 }
 
@@ -161,7 +161,7 @@ LH_FILE_RESULT GestureSystemData::Serialise(LHOSFile* file, bool32_t saving)
 	LH_FILE_SERIALISE(file, Samples, sizeof(Samples), saving);
 	LH_FILE_SERIALISE(file, &SampleCount, sizeof(uint32_t), saving);
 	LH_FILE_SERIALISE(file, &Gesture, sizeof(uint32_t), saving);
-	LH_FILE_SERIALISE(file, &field_0x64a, sizeof(uint32_t), saving);
+	LH_FILE_SERIALISE(file, &PacketType, sizeof(uint32_t), saving);
 	LH_FILE_SERIALISE(file, &CheckDirection, sizeof(CheckDirection), saving);
 	LH_FILE_SERIALISE(file, &AllowReverse, sizeof(AllowReverse), saving);
 	LH_FILE_SERIALISE(file, &CheckAspectRatio, sizeof(CheckAspectRatio), saving);

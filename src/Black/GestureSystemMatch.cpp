@@ -21,17 +21,17 @@
 #include "Landscape.h"
 #include "Utils.h"
 
-enum
-{
-	GESTURE_PACKET_TYPE_POINT = 0,
-	GESTURE_PACKET_TYPE_REGION = 2
-};
+// BW1W120 00d064d4 BW1M119 null
+static float GS_FLOAT_TOLERANCE;
 
+// BW1W120 00900110 BW1M119 null
 const float GESTURE_THIN_RATIO = 0.15f;
+// BW1W120 00900114 BW1M119 null
 const float GESTURE_WIDE_RATIO = 4.0f;
 
 #define GESTURE_PACKET_SIZE_SCALE 1.05f
 
+#ifndef VERSION_BW1W100
 GestureSystemData* GestureSystemDataList::FindBestMatch(GestureSystemData* input, GestureSystemResult* result)
 {
 	float               bestScore = -1.0f;
@@ -54,6 +54,7 @@ GestureSystemData* GestureSystemDataList::FindBestMatch(GestureSystemData* input
 	*result = bestResult;
 	return best;
 }
+#endif
 
 bool32_t GestureSystemDataList::MatchGestureForResult(long gesture, GestureSystemData* input,
                                                       GestureSystemResult* result) const
@@ -69,6 +70,7 @@ bool32_t GestureSystemDataList::MatchGestureForResult(long gesture, GestureSyste
 	return false;
 }
 
+#ifndef VERSION_BW1W100
 bool32_t GestureSystemDataList::MatchGestureAt(int index, GestureSystemData* input, GestureSystemResult* result)
 {
 	GestureSystemData* data = GetData(index);
@@ -78,6 +80,7 @@ bool32_t GestureSystemDataList::MatchGestureAt(int index, GestureSystemData* inp
 	}
 	return false;
 }
+#endif
 
 bool32_t GestureSystemDataList::CheckForGestureRatio(GestureSystemData* stored, GestureSystemData* input,
                                                      GestureSystemResult* result) const
@@ -307,14 +310,14 @@ void GestureSystemDataList::CalculateGesturePacket(GestureSystem* system, Gestur
                                                    GestureSystemResult* result, GestureSystemPacketData* packet)
 {
 	GestureSystemData* gestureData = GetGestureFromResult(result->GetResult());
-	packet->field_0x4 = result->IsInverse();
+	packet->Reversed = result->IsInverse();
 	packet->Gesture = result->GetResult();
 	long start;
 	long end;
 	system->CalculateGestureOffsets(result, &start, &end);
 	LHPoint position;
 	float   size;
-	switch (gestureData->field_0x64a)
+	switch (gestureData->PacketType)
 	{
 	case GESTURE_PACKET_TYPE_POINT:
 		position = *system->GetWorldPoint(start);

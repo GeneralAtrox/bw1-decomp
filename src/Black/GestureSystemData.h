@@ -9,11 +9,15 @@
 #include "Base.h" /* For struct Base */
 #include "GestureSample.h"
 
-// Forward Declares
-
 class GestureSystem;
 class LHOSFile;
 struct LHRegionF;
+
+enum GESTURE_PACKET_TYPE
+{
+	GESTURE_PACKET_TYPE_POINT = 0,
+	GESTURE_PACKET_TYPE_REGION = 2
+};
 
 class GestureSystemData : public Base
 {
@@ -21,23 +25,17 @@ public:
 	GestureSampleBase Samples[GESTURE_SYSTEM_MAX_SAMPLES];
 	uint8_t           SampleCount;
 	uint8_t           Gesture;
-	uint8_t           field_0x64a;
+	uint8_t           PacketType;
 	float             AspectRatio;
-	uint32_t          CheckDirection;
-	uint32_t          AllowReverse;
-	uint32_t          CheckAspectRatio;
-
-	// Override methods
+	bool32_t          CheckDirection;
+	bool32_t          AllowReverse;
+	bool32_t          CheckAspectRatio;
 
 	// BW1W120 0054bb10 BW1M119 010c8600
 	virtual ~GestureSystemData() {}
 
-	// Constructors
-
 	// BW1W120 0054baf0 BW1M119 01333810
 	GestureSystemData() { SetToZero(); }
-
-	// Non-virtual methods
 
 	// BW1W120 inlined BW1M119 013342e0
 	int GetSampleCount() const { return SampleCount; }
