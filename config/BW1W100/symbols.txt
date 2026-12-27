@@ -41481,6 +41481,7 @@ lbl_00B4B3F7 = .data:0x00B4B3F7; // type:object size:0xB9
 lbl_00B4CC9C = .data:0x00B4CC9C; // type:object size:0x1C
 ??_C@_0BI@HIA@C?3?2dev?2black?2Temple?4cpp?$AA@ = .data:0x00B4CCB8; // type:object size:0x18 data:string comdat
 ?CurrentDoor@InnerRoom@@2HA = .data:0x00B4CCD0; // type:object size:0x4 scope:global
+lbl_00B4CCD4 = .data:0x00B4CCD4; // type:object size:0x1E data:string
 ?ScrollTextAreaWidth@TempleRoom@@2MA = .data:0x00B4CCF4; // type:object size:0x4 scope:global
 ?ScrollTextAreaHeight@TempleRoom@@2MA = .data:0x00B4CCF8; // type:object size:0x4 scope:global
 ?ScrollVisibleLines@TempleRoom@@2KA = .data:0x00B4CCFC; // type:object size:0x4 scope:global
